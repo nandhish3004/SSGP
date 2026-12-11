@@ -241,9 +241,9 @@ def build_ppt():
     add_header(s2, "OBJECTIVE")
     add_pill(s2, 0.65, 1.50, 2.85, 0.45, "Primary Objectives", PILL_BLUE)
     add_bullets(s2, 0.65, 2.08, 6.85, 2.15, [
-        "• Pack 5 solar petals + 1 dedicated cooling face around an Inner Core in a 2U dispenser (100×100×227 mm).",
-        "• Unfold deterministically in 0 g using spring-Kapton origami hinges and 45° EPM locks with ZERO wires.",
-        "• Mount NVIDIA Jetson Nano directly on a solar PCB inner face and cool it wire-free to 28.6°C in vacuum."
+        "• Pack 6 PCB petals (5 solar + 1 cooling face) in a 2U stack with ZERO center shelves and ZERO wires.",
+        "• Mount all avionics (Jetson Nano, TMR, LiFePO4, LoRa) flat on the inner backs of the 5 solar PCBs.",
+        "• Connect all PCBs wire-free via Kapton rigid-flex copper traces + gold pogo pins, cooled to 28.6°C."
     ], font_pt=15, space_after=8)
     add_pill(s2, 0.65, 4.35, 2.85, 0.45, "Secondary Objectives", PILL_YELLOW)
     add_bullets(s2, 0.65, 4.92, 6.85, 2.25, [
@@ -360,7 +360,7 @@ def build_ppt():
     add_header(s6, "PROPOSED SYSTEM")
     add_pill(s6, 0.60, 1.45, 2.45, 0.45, "System Overview", PILL_YELLOW)
     add_bullets(s6, 0.60, 2.02, 5.95, 1.35, [
-        "TESSERACT-2U packs 5 solar petals + 1 cooling face around an Inner Core (TMR + LiFePO4 Power Blade) with zero wires, unfolding into a locked 3D cube in 0.83 seconds."
+        "TESSERACT-2U is a hollow-core 6-blade origami cube (5 solar faces + 1 cooling face): every component mounts flat on the 5 solar PCB backs with zero center shelves and zero wires."
     ], font_pt=14.5, space_after=4)
     add_pill(s6, 0.60, 3.45, 2.45, 0.45, "Key Features", PILL_SLATE)
     add_bullets(s6, 0.60, 4.02, 5.95, 3.15, [
@@ -446,9 +446,9 @@ def build_ppt():
     add_pic_fit(s9, IMG_DIR / "pcb_board.jpg", 8.55, 1.65, 4.20, 3.15)
     add_caption(s9, 8.55, 4.88, 4.20, "High-Tg 4-Layer FR4 Avionics & Thermal Via Carrier")
     add_bullets(s9, 0.55, 5.60, 12.20, 1.75, [
-        "• Layer 1 (5 Solar + 1 Cooling Face): 5 High-Tg FR4 solar petals + 1 dedicated White Z93 cooling radiator face (zero wires).",
-        "• Layer 2 (Jetson on Solar PCB Surface): Jetson Nano on East solar PCB inner face cooled via Cu vias & 45° Al pads + Graded-Z.",
-        "• Layer 3 (Zero-Wire Inner Flight Bus): 3× STM32H7 TMR voter (98.96%), FRAM, B-dot coils & 14500 LiFePO4 Power Blade."
+        "• Layer 1 (Hollow-Core 5 Solar + 1 Cooling Face): 5 solar petals carry all electronics on their inner backs; 6th face is White Z93 cooling.",
+        "• Layer 2 (Zero-Wire PCB Interconnects): Rigid-flex Kapton hinges carry etched 2oz Cu VBUS/CAN traces; 4 gold pogo pins bridge closing edges.",
+        "• Layer 3 (Jetson Cooling & Armor): Jetson on North solar PCB conducts via Cu vias + 45° Al pads to Top Z93 face; Graded-Z + 8.5µs SEL shield it."
     ], font_pt=14, space_after=5, bold_prefix=True)
 
     # -------------------------------------------------------------------------
@@ -476,13 +476,13 @@ def build_ppt():
     s11 = prs.slides.add_slide(blank)
     add_header(s11, "MODULE 2 – 45° BEVEL EPM & POGO POWER BUS")
     add_bullets(s11, 0.55, 1.55, 6.45, 5.35, [
-        "Objective: Lock the 6 petals flush at 90° without motors and pool solar power with zero back-feeding.",
+        "Objective: Connect all 6 PCB blades electrically and mechanically with ZERO wires and zero back-feeding.",
         "How It Works:",
-        "• 45° beveled Al 6061-T6 chamfers physically block flat-clumping so edges seat flush only at 90°.",
-        "• Pole-keyed AlNiCo-5/N52 EPMs pulse for <100 ms via capacitor H-bridges, delivering 8.34 N holding force.",
-        "• 4 staggered gold pogo pins (GND mates first) push back only 1.18 N — giving a 7.07× lock safety margin.",
-        "• LTC4412 ideal-diode OR-ing + CAN bus automatically pools sunlit panels and isolates shaded blades.",
-        "Output: Rigid, zero-power magnetic 3D cube lock with automatic hot-plug power & data sharing."
+        "• 5 hinged seams use Rigid-Flex Kapton hinges with etched 2oz Cu power (VBUS/GND) & CAN traces inside the flex.",
+        "• 7 closing seams lock via 45° beveled chamfers & pole-keyed EPMs (8.34 N hold) that prevent flat clumping.",
+        "• 4 staggered gold pogo pins (GND first, 1.18 N push-back) press onto gold ENIG pads across every closed edge.",
+        "• LTC4412 ideal-diode OR-ing pools power from all 5 solar faces automatically and isolates shaded panels.",
+        "Output: 100% wire-free cube bus with 7.07× magnetic lock margin and zero loose-cable tangling."
     ], font_pt=14.5, space_after=8, bold_prefix=True)
     add_pic_fit(s11, IMG_DIR / "tesseract_3d_cutaway.jpg", 7.35, 1.50, 5.40, 2.55)
     add_caption(s11, 7.35, 4.08, 5.40, "45° Bevel Chamfers, Recessed Bumpers & EPM Corner Lock")

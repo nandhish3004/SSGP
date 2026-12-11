@@ -23,20 +23,21 @@
 
 ---
 
-## 2. Jetson Nano Surface-Mounted on Solar PCB (5 Solar Faces + 1 Cooling Face, Zero Wires)
+## 2. Hollow-Core 5+1 Layout & Wire-Free Interconnects (All Electronics on Solar PCB Backs)
 
-The **NVIDIA Jetson Nano / Orin Nano SOM** is mounted directly onto the **inner PCB surface of one of the 5 Solar Petals** (facing inward into the shielded cube cavity) as a **duty-cycled, radiation-isolated Edge-AI payload**, with **zero wire harnesses anywhere in the satellite**:
+TESSERACT-2U has **no floating center boards and zero wires**. Every subsystem sits flat on the **inner green PCB backs of the 5 outer solar blades**, while the **6th face (`Top Lid`) is a dedicated White Z93 Cooling Radiator (`0.014 m²`, $\alpha_s = 0.15, \varepsilon = 0.89$)**:
 
-1. **5 Solar Faces + 1 Dedicated Cooling Face:**
-   - **5 Outer Faces** carry monocrystalline solar cells on the outside and protected circuits on the inside.
-   - **1 Outer Face (Nadir Base)** has **no solar cells**—it is a dedicated **White Z93 Thermal-Control Radiator (`0.014 m²`, $\alpha_s = 0.15, \varepsilon = 0.89$)**.
-2. **Mechanical & PCB Stackup:**
-   - **6-layer High-Tg (`170 °C`) FR4** with **2 oz (`70 µm`) internal copper ground/thermal planes**.
-   - Jetson 260-pin SO-DIMM connector locked down with **4× M2.5 stainless steel standoffs + locking Helicoils** and **NASA-STD-8739.4 polyurethane/epoxy corner staking**.
-3. **100% Wire-Free Thermal Rejection Path (No Wires, No Convection):**
-   - `Jetson SoC Die` → `NASA ASTM E595 silicone/graphite TIM pad` → `Al 6061-T6 Cold-Plate + 60 g n-Eicosane PCM Chamber (14.82 kJ)` → `0.3 mm filled Cu thermal via array + 2 oz Cu inner plane` → `45° Beveled Al 6061-T6 Chamfer Metal-to-Metal Thermal Pads` → `6th Dedicated White Z93 Cooling Face` (radiating to 3 K deep space).
-   - **PEEK standoffs + MLI foil** separate the outer solar skin from the inner Jetson PCB plane so `+72.8 °C` sunlit cells do not bake the Jetson.
-   - **Operating Schedule:** Duty-cycled **25%–33% AI inference bursts** (`7.5 W` for `180 s`, `2.4 W` orbit-average) keep the Jetson die at **28.6 °C steady / 32.8 °C peak burst**.
+- **Face 1 (`North` Solar PCB Back):** NVIDIA Jetson Nano SOM + Al cold-plate + `60 g` PCM + Graded-Z `Al/Ta/HDPE` shield + `2 oz` Cu thermal bus.
+- **Face 2 (`Base` Solar PCB Back):** `3×` Cylindrical `14500` LiFePO4 cells + Kapton survival heater (`2.2 W`) + `LTC4412` ideal-diode OR-ing.
+- **Face 3 (`West` Solar PCB Back):** Master TMR Voter (`3× STM32H7`) + rad-immune `FM25V10` FRAM + `<8.5 µs` SEL load switch.
+- **Face 4 (`East` Solar PCB Back):** LoRa/UHF transceiver + `IMX219` camera + `ICM-42688` IMU + planar PCB B-dot magnetorquer coil.
+- **Face 5 (`South` Solar PCB Back):** EPM capacitor-discharge H-bridges + Hall corner-fault sensors + planar B-dot coil.
+- **Face 6 (`Top Lid` — Dedicated Cooling Face):** No solar cells; White Z93 thermal coating outside, Al/Cu thermal contact frame inside.
+
+### How All 6 PCBs Connect Without Any Wires
+1. **Rigid-Flex Kapton Hinge PCB Traces (5 Hinge Seams):** The `SiO₂-Kapton` origami hinges carry **etched `2 oz` copper `VBUS`, `GND`, and differential `CAN` traces directly inside the flex-PCB layers**—eliminating every wire harness across hinged folds.
+2. **Staggered Gold Pogo-Pin Bus (7 Closing Edge Seams):** Where folded walls meet at `90°`, **4 low-force staggered gold pogo pins (`GND` first, `1.18 N` push-back)** mate flush against gold ENIG edge pads under **`8.34 N` EPM magnetic compression**.
+3. **Wire-Free Thermal Conduction:** Heat from the Jetson Nano on `North` passes through **`0.3 mm` filled Cu thermal vias + `2 oz` Cu planes + `45°` Al 6061-T6 beveled chamfer pads** directly into the **6th White Z93 Cooling Face** (`28.6 °C` steady / `32.8 °C` 7.5 W burst peak).
 3. **Graded-Z Radiation & Solar Flare Survival:**
    - Surrounded by a local **Graded-Z enclosure**: `2.0 mm Al 6061-T6` (stops low-energy protons/electrons) → `0.5 mm Tantalum foil` (attenuates high-energy electrons/X-rays) → `0.5 mm HDPE` (absorbs secondary bremsstrahlung & neutrons).
    - **Bus Separation:** The **Master TMR Voter (`STM32H7` ×3)** owns power sequencing, EPM latching, ADCS B-dot detumbling, LoRa/UHF beacon, and thermal control. During **South Atlantic Anomaly (SAA)** crossings or **X-class Solar Flares**, the TMR voter opens the `<8.5 µs` SEL load switch to keep the Jetson safely powered off while preserving spacecraft survivability.

@@ -1,8 +1,8 @@
 # TESSERACT-2U (SSGP) — Space-Grade Origami Modular CubeSat
 
-**TESSERACT-2U** is a 2U CubeSat-compatible (`100 × 100 × 227 mm`, ~2.4 kg) modular spacecraft architecture engineered for **ISRO PSLV-XL / POEM-4 (550 km Sun-Synchronous Orbit, 97.6° inclination)** and the **TNSCST Student Satellite Design Grant**.
+**TESSERACT-2U** is a 2U CubeSat-compatible (`100 × 100 × 227 mm`, ~2.4 kg) hollow-core origami spacecraft engineered for **ISRO PSLV-XL / POEM-4 (550 km Sun-Synchronous Orbit, 97.6° inclination)** and the **TNSCST Student Satellite Design Grant**.
 
-It folds **six High-Tg (`170 °C`) 4-layer FR4 PCB petals (5 solar-powered petals + 1 dedicated White Z93 cooling radiator face)** around a **Master TMR STM32H7 / FRAM Core + cylindrical `14500` LiFePO4 Power Blade** with **zero wires anywhere in the spacecraft**—using **SiO₂-coated Kapton + BeCu origami hinges**, **45° beveled chamfers**, **pole-keyed switchable EPMs (`8.34 N`)**, and **4 staggered gold pogo pins (`1.18 N`, `LTC4412` ideal-diode OR-ing)**. A surface-mounted **NVIDIA Jetson Nano SOM** sits directly on the inner PCB surface of one solar blade and is cooled wire-free via filled Cu thermal vias, `60 g` PCM, and `45°` Al chamfer thermal pads into the 6th Z93 cooling face.
+It folds **six `10×10 cm` High-Tg (`170 °C`) 4-layer FR4 PCB blades (5 solar-powered petals + 1 dedicated White Z93 cooling radiator face)** with **zero floating center shelves and zero wires anywhere in the spacecraft**. All electronics sit flat on the **inner PCB backs of the 5 solar petals** (`North`: Jetson Nano + Graded-Z shield; `Base`: 14500 LiFePO4 cells + LTC4412 OR-ing; `West`: 3× STM32H7 TMR + FRAM + SEL switch; `East`: LoRa + IMX219 + B-dot coil; `South`: EPM H-bridges + caps), linked solely by **embedded copper traces inside SiO₂-Kapton rigid-flex PCB hinges** and **4 staggered gold pogo pins (`1.18 N`)** locked by **45° beveled EPMs (`8.34 N`)**.
 
 ---
 

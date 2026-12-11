@@ -322,69 +322,9 @@ export function buildSpaceMissionScene(scene) {
   burnNode.position.set(0, 1.36, 0);
   launchClampGroup.add(burnNode);
 
-  // --- B. INNER MASTER CORE + CYLINDRICAL 14500 POWER BLADE (2 Green Vertical Blades in Center of Stack!) ---
-  // In Stowed 2U Stack: two vertical green blades stand side-by-side at X = -0.14 and X = +0.14!
-  // When Unfolded (fanOut -> 1): they open into the suspended Inner Cube (Master Core + Power Blade)!
-  const innerCore = new THREE.Group();
-  satRoot.add(innerCore);
-
-  // Inner Blade 1: Master TMR Voter (3x STM32H7) + FRAM + 8.5us SEL Switch + Camera (ZERO WIRES)
-  const masterBladeGroup = new THREE.Group();
-  innerCore.add(masterBladeGroup);
+  // --- B. ALL ELECTRONICS MOUNTED FLAT ON THE INNER PCB BACKS OF THE 5 SOLAR PANELS (HOLLOW CENTER, ZERO WIRES!) ---
   const coreCarrierMat = new THREE.MeshStandardMaterial({ map: corePcbTex, roughness: 0.45, metalness: 0.15 });
-  const coreBoard = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.075, 1.48), coreCarrierMat);
-  masterBladeGroup.add(coreBoard);
-
-  // Master TMR Voter (3x STM32H7 + LEDs) + <8.5us SEL Switch + FRAM FM25V10
   const tmrChips = [];
-  for (let i = 0; i < 3; i++) {
-    const chip = new THREE.Mesh(
-      new THREE.BoxGeometry(0.22, 0.055, 0.22),
-      new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.3 })
-    );
-    chip.position.set(-0.42 + i * 0.34, 0.065, -0.32);
-    masterBladeGroup.add(chip);
-    const led = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 8), new THREE.MeshBasicMaterial({ color: 0x22c55e }));
-    led.position.set(-0.42 + i * 0.34, 0.10, -0.16);
-    masterBladeGroup.add(led);
-    tmrChips.push(led);
-  }
-  const framChip = new THREE.Mesh(
-    new THREE.BoxGeometry(0.26, 0.05, 0.18),
-    new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.35, metalness: 0.4 })
-  );
-  framChip.position.set(-0.32, 0.065, 0.34);
-  masterBladeGroup.add(framChip);
-  const selChip = new THREE.Mesh(
-    new THREE.BoxGeometry(0.26, 0.05, 0.18),
-    new THREE.MeshStandardMaterial({ color: 0x7c2d12, emissive: 0x9a3412, emissiveIntensity: 0.35 })
-  );
-  selChip.position.set(0.32, 0.065, 0.34);
-  masterBladeGroup.add(selChip);
-
-  // Inner Blade 2: Dedicated Cylindrical 14500 LiFePO4 Power Blade + PEEK Standoffs
-  const powerBlade = new THREE.Group();
-  innerCore.add(powerBlade);
-  const pBladeBoard = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.055, 1.36), coreCarrierMat);
-  powerBlade.add(pBladeBoard);
-  for (let b = 0; b < 3; b++) {
-    const cell = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.14, 0.14, 0.96, 18),
-      new THREE.MeshStandardMaterial({ color: 0x2563eb, metalness: 0.55, roughness: 0.3 })
-    );
-    cell.rotation.z = Math.PI / 2;
-    cell.position.set(0, -0.15, -0.34 + b * 0.34);
-    powerBlade.add(cell);
-    const hBand = new THREE.Mesh(new THREE.CylinderGeometry(0.146, 0.146, 0.32, 18), kaptonMat);
-    hBand.rotation.z = Math.PI / 2;
-    hBand.position.copy(cell.position);
-    powerBlade.add(hBand);
-  }
-  for (const [sx, sz] of [[-0.58, -0.58], [0.58, -0.58], [-0.58, 0.58], [0.58, 0.58]]) {
-    const standoff = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.44, 10), peekMat);
-    standoff.position.set(sx, 0.22, sz);
-    powerBlade.add(standoff);
-  }
 
   // --- C. 6 OUTER HIGH-TG FR4 SOLAR BLADES (Exact 2U Vertical Stack -> Origami Net -> 3D Cube) ---
   const solarMatList = [];
@@ -431,14 +371,72 @@ export function buildSpaceMissionScene(scene) {
   }
 
   // 5 OUTER SOLAR FACES (Base, West, East, North, South) + 1 DEDICATED COOLING FACE (Top Lid = 6th Face!)
-  const basePetalGroup = makeBladeMesh(false); // Solar face 1 (Bottom)
+  // ALL components sit strictly on the inner green PCB backs (-Y in local mesh coords) of the 5 Solar Panels!
+  const basePetalGroup = makeBladeMesh(false); // Solar face 1 (Bottom) -> 14500 LiFePO4 cells + LTC4412 OR-ing
   satRoot.add(basePetalGroup);
+  for (let b = 0; b < 3; b++) {
+    const cell = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.14, 0.14, 1.12, 18),
+      new THREE.MeshStandardMaterial({ color: 0x2563eb, metalness: 0.55, roughness: 0.3 })
+    );
+    cell.rotation.z = Math.PI / 2;
+    cell.position.set(0, -0.18, -0.42 + b * 0.42);
+    basePetalGroup.add(cell);
+    const hBand = new THREE.Mesh(new THREE.CylinderGeometry(0.146, 0.146, 0.36, 18), kaptonMat);
+    hBand.rotation.z = Math.PI / 2;
+    hBand.position.copy(cell.position);
+    basePetalGroup.add(hBand);
+  }
 
-  const westMesh = makeBladeMesh(false);       // Solar face 2 (Left -X)
+  const westMesh = makeBladeMesh(false);       // Solar face 2 (Left -X) -> Master TMR (3x STM32H7) + FRAM + SEL Switch
   satRoot.add(westMesh);
+  for (let i = 0; i < 3; i++) {
+    const chip = new THREE.Mesh(
+      new THREE.BoxGeometry(0.26, 0.06, 0.26),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.3 })
+    );
+    chip.position.set(-0.48 + i * 0.46, -0.07, -0.35);
+    westMesh.add(chip);
+    const led = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), new THREE.MeshBasicMaterial({ color: 0x22c55e }));
+    led.position.set(-0.48 + i * 0.46, -0.11, -0.16);
+    westMesh.add(led);
+    tmrChips.push(led);
+  }
+  const framChip = new THREE.Mesh(
+    new THREE.BoxGeometry(0.32, 0.055, 0.22),
+    new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.35, metalness: 0.4 })
+  );
+  framChip.position.set(-0.38, -0.07, 0.42);
+  westMesh.add(framChip);
+  const selChip = new THREE.Mesh(
+    new THREE.BoxGeometry(0.32, 0.055, 0.22),
+    new THREE.MeshStandardMaterial({ color: 0x7c2d12, emissive: 0x9a3412, emissiveIntensity: 0.35 })
+  );
+  selChip.position.set(0.38, -0.07, 0.42);
+  westMesh.add(selChip);
 
-  const eastMesh = makeBladeMesh(false);       // Solar face 3 (Right +X)
+  const eastMesh = makeBladeMesh(false);       // Solar face 3 (Right +X) -> LoRa RF + IMX219 Cam + Planar B-Dot Coil
   satRoot.add(eastMesh);
+  const loraCan = new THREE.Mesh(
+    new THREE.BoxGeometry(0.55, 0.07, 0.45),
+    new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.25 })
+  );
+  loraCan.position.set(-0.35, -0.075, 0.25);
+  eastMesh.add(loraCan);
+  const camMod = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.18, 0.20, 0.12, 18),
+    new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.6, roughness: 0.3 })
+  );
+  camMod.position.set(0.42, -0.10, -0.25);
+  eastMesh.add(camMod);
+  const bdotCoil = new THREE.Mesh(
+    new THREE.TorusGeometry(0.75, 0.02, 6, 4),
+    copperMat
+  );
+  bdotCoil.rotation.x = Math.PI / 2;
+  bdotCoil.rotation.z = Math.PI / 4;
+  bdotCoil.position.set(0, -0.048, 0);
+  eastMesh.add(bdotCoil);
 
   const northMesh = makeBladeMesh(false);      // Solar face 4 (Back -Z) — HOSTS JETSON NANO ON INNER PCB FACE!
   satRoot.add(northMesh);
@@ -505,8 +503,23 @@ export function buildSpaceMissionScene(scene) {
   gradedZGroup.add(gzAl, gzTa, gzHdpe);
   northMesh.add(gradedZGroup);
 
-  const southMesh = makeBladeMesh(false);      // Solar face 5 (Front +Z — swings open in Cutaway)
+  const southMesh = makeBladeMesh(false);      // Solar face 5 (Front +Z — swings open in Cutaway) -> EPM Pulse Caps & H-Bridges
   satRoot.add(southMesh);
+  for (const cx of [-0.42, 0.42]) {
+    const cap = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.11, 0.11, 0.36, 14),
+      new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.5, roughness: 0.3 })
+    );
+    cap.rotation.z = Math.PI / 2;
+    cap.position.set(cx, -0.14, 0.38);
+    southMesh.add(cap);
+  }
+  const hBridge = new THREE.Mesh(
+    new THREE.BoxGeometry(0.42, 0.06, 0.28),
+    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 })
+  );
+  hBridge.position.set(0, -0.07, -0.35);
+  southMesh.add(hBridge);
 
   const topLidMesh = makeBladeMesh(true);      // 6TH FACE = DEDICATED COOLING SURFACE (White Z93 Radiator, NO Solar!)
   satRoot.add(topLidMesh);
@@ -687,15 +700,6 @@ export function buildSpaceMissionScene(scene) {
     stowLoops.visible = fan < 0.35;
     burnWireMat.emissiveIntensity = st.burnWireGlow * 3.8;
 
-    // Inner Core Blades (2 green vertical blades in center of 2U stack -> tucked neatly at lower core when unfolded so North Jetson PCB is unobstructed)
-    masterBladeGroup.position.set(THREE.MathUtils.lerp(-0.14, -0.32, fan), THREE.MathUtils.lerp(0, -0.62, fan), THREE.MathUtils.lerp(0, 0.25, fan));
-    masterBladeGroup.rotation.z = THREE.MathUtils.lerp(Math.PI / 2, 0, fan);
-    masterBladeGroup.scale.setScalar(THREE.MathUtils.lerp(1.0, 0.48, fan));
-
-    powerBlade.position.set(THREE.MathUtils.lerp(0.14, 0.35, fan), THREE.MathUtils.lerp(0, -0.82, fan), THREE.MathUtils.lerp(0, 0.25, fan));
-    powerBlade.rotation.z = THREE.MathUtils.lerp(-Math.PI / 2, 0, fan);
-    powerBlade.scale.setScalar(THREE.MathUtils.lerp(1.0, 0.48, fan));
-
     // Helper for exact Quaternion + Vector3 morphing from vertical slotX -> Origami Hinge Pose
     const qFlip = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI, 0, 0));
     const qStowL = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI / 2));
@@ -717,25 +721,26 @@ export function buildSpaceMissionScene(scene) {
     const axX = new THREE.Vector3(1, 0, 0);
     const axZ = new THREE.Vector3(0, 0, 1);
 
-    // 1. Base Petal (Solar Face 1): slot -0.45 -> bottom (0, -S, 0)
-    placeMorphBlade(basePetalGroup, -0.45, qStowL, new THREE.Vector3(0, -S, 0), axX, 0, new THREE.Vector3(0, 0, 0));
+    // 6-Blade Vertical 2U Stack (NO center shelf! All components sit on the inner backs of the 5 Solar PCBs):
+    // 1. Base Petal (Solar Face 1 + 14500 LiFePO4): slot -0.22 -> bottom (0, -S, 0)
+    placeMorphBlade(basePetalGroup, -0.22, qStowL, new THREE.Vector3(0, -S, 0), axX, 0, new THREE.Vector3(0, 0, 0));
 
-    // 2. West Petal (Solar Face 2, -X): slot -0.68 -> hinge (-S, -S, 0)
-    placeMorphBlade(westMesh, -0.68, qStowL, new THREE.Vector3(-S, -S, 0), axZ, -fold, new THREE.Vector3(-S, 0, 0));
+    // 2. West Petal (Solar Face 2 + TMR/FRAM/SEL, -X): slot -0.64 -> hinge (-S, -S, 0)
+    placeMorphBlade(westMesh, -0.64, qStowL, new THREE.Vector3(-S, -S, 0), axZ, -fold, new THREE.Vector3(-S, 0, 0));
 
-    // 3. North Petal (Solar Face 4, -Z — HOSTS JETSON NANO ON INNER FACE): slot -1.14 -> hinge (0, -S, -S)
-    placeMorphBlade(northMesh, -1.14, qStowR, new THREE.Vector3(0, -S, -S), axX, fold, new THREE.Vector3(0, 0, -S));
+    // 3. North Petal (Solar Face 4 + Jetson Nano & Graded-Z, -Z): slot -1.12 -> hinge (0, -S, -S)
+    placeMorphBlade(northMesh, -1.12, qStowR, new THREE.Vector3(0, -S, -S), axX, fold, new THREE.Vector3(0, 0, -S));
 
-    // 4. East Petal (Solar Face 3, +X): slot +0.48 -> hinge (+S, -S, 0)
-    placeMorphBlade(eastMesh, 0.48, qStowR, new THREE.Vector3(S, -S, 0), axZ, fold, new THREE.Vector3(S, 0, 0));
+    // 4. East Petal (Solar Face 3 + LoRa/Cam/B-Dot, +X): slot +0.26 -> hinge (+S, -S, 0)
+    placeMorphBlade(eastMesh, 0.26, qStowR, new THREE.Vector3(S, -S, 0), axZ, fold, new THREE.Vector3(S, 0, 0));
 
-    // 5. South Petal (Solar Face 5, +Z — Front petal, swings open ~100 deg in Cutaway): slot +0.76 -> hinge (0, -S, +S)
-    placeMorphBlade(southMesh, 0.76, qStowR, new THREE.Vector3(0, -S, S), axX, -(fold + frontCutOpen), new THREE.Vector3(0, 0, S));
+    // 5. South Petal (Solar Face 5 + EPM H-Bridges, +Z): slot +0.68 -> hinge (0, -S, +S)
+    placeMorphBlade(southMesh, 0.68, qStowR, new THREE.Vector3(0, -S, S), axX, -(fold + frontCutOpen), new THREE.Vector3(0, 0, S));
 
-    // 6. Top Lid Petal (6TH DEDICATED COOLING SURFACE — White Z93 Radiator): slot +1.05 -> hinged to outer edge of North wall
+    // 6. Top Lid Petal (6TH DEDICATED COOLING SURFACE — White Z93 Radiator): slot +1.08 -> hinged to outer edge of North wall
     const northTip = new THREE.Vector3(0, -S + petalSize * Math.sin(fold), -S - petalSize * Math.cos(fold));
     const topCutLift = st.cutaway * -0.28; // slight 16 deg lift in cutaway to reveal seam + cooling face clearly!
-    placeMorphBlade(topLidMesh, 1.05, qStowR, northTip, axX, fold + topFold + topCutLift, new THREE.Vector3(0, 0, -S));
+    placeMorphBlade(topLidMesh, 1.08, qStowR, northTip, axX, fold + topFold + topCutLift, new THREE.Vector3(0, 0, -S));
 
     // EPM pulse glow when edges capture!
     const pulse = Math.max(st.epmPulseSide, st.epmPulseCap);

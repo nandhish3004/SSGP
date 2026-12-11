@@ -100,8 +100,8 @@ def make_architecture_diagram():
     draw_box(ax, 3.65, 3.6, 2.7, 1.35, "Zero-Wire Pogo Bus", "LTC4412 Ideal-Diode + Gold Pogos\n14500 LiFePO4 + 2.2W Heater", "#dbeafe", "#0284c7")
     draw_box(ax, 7.0, 3.6, 2.7, 1.35, "6th Cooling Face (Z93)", "Dedicated Radiator (No Solar Cells)\n0.014 m² White Z93 (28.6°C)", "#dcfce7", "#16a34a")
 
-    draw_box(ax, 0.8, 1.5, 3.8, 1.45, "Inner Master TMR Core (Zero Wires)", "3x STM32H7 Voter (98.96%) + FRAM\nB-Dot Magnetorquers + 8.5µs SEL Switch", "#e0e7ff", "#4338ca")
-    draw_box(ax, 5.4, 1.5, 3.8, 1.45, "Jetson on Solar PCB + Graded-Z", "Filled Cu Vias + Al Plate + 60g PCM\n45° Al Pads -> Z93 | Al/Ta/HDPE Shield", "#fce7f3", "#be185d")
+    draw_box(ax, 0.8, 1.5, 3.8, 1.45, "West/Base/East Solar PCB Backs", "TMR 3x STM32H7 + FRAM + SEL | LoRa\n14500 LiFePO4 + Kapton Flex Traces", "#e0e7ff", "#4338ca")
+    draw_box(ax, 5.4, 1.5, 3.8, 1.45, "North Solar PCB Back (Jetson + Ta)", "Filled Cu Vias + Al Plate + 60g PCM\n45° Al Pads -> Z93 | Al/Ta/HDPE Shield", "#fce7f3", "#be185d")
 
     draw_box(ax, 2.5, 0.15, 5.0, 0.9, "ISRO POEM-4 / ISTRAC UHF-LoRa Link", "Dual Launch-Inhibit Switches + 30-Min Timer + Safe Storm Mode", "#f1f5f9", "#475569")
 

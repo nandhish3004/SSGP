@@ -18,8 +18,8 @@
 - [x] **Electrical Power System (EPS)** *(Ideal-Diode OR-ing, Dedicated Cylindrical LiFePO4 Blade & Hot-Swappable Pogo Bus)*
 - [x] **Structural Design & Thermal Control** *(2U Blade Stack, Spring-Kapton Origami Cube-Net, High-Tg FR4 & Recessed Silicone Bumpers)*
 
-### iii. Abstract *(139 words — strictly within 150-word limit)*
-TESSERACT-2U is a 2U CubeSat-compatible modular spacecraft architecture in which six 10x10 cm High-Tg 4-layer FR4 PCB blades (5 outer solar petals + 1 dedicated White Z93 cooling radiator face) deploy in orbit and self-assemble into a 3D cube-within-a-cube array with zero wires and zero thrusters. Clamped rigid via corner guide rods and a Nichrome burn-wire around a Master TMR STM32H7/FRAM Core and cylindrical 14500 LiFePO4 Power Blade, petals unfold along an atomic-oxygen-resistant Kapton origami cube-net. 45-degree beveled chamfers, recessed bumpers, and pole-keyed Electropermanent Magnets lock flush across staggered gold pogo pins with LTC4412 ideal-diode OR-ing. An NVIDIA Jetson Nano mounted on a solar PCB inner surface is cooled wire-free via filled Cu thermal vias, PCM buffer, and 45-degree Al chamfer pads into the 6th Z93 cooling face, shielded by Graded-Z Al/Ta/HDPE and an 8.5us SEL cutoff.
+### iii. Abstract *(138 words — strictly within 150-word limit)*
+TESSERACT-2U is a 2U CubeSat-compatible hollow-core origami spacecraft in which six 10x10 cm High-Tg 4-layer FR4 PCB blades (5 outer solar petals + 1 dedicated White Z93 cooling radiator face) deploy in orbit and self-assemble into a 3D cube with zero wires and zero thrusters. All electronics (NVIDIA Jetson Nano SOM, 3x STM32H7 TMR voter, FRAM, LoRa, and cylindrical 14500 LiFePO4 cells) mount flat on the inner backs of the 5 solar PCBs, linked across 5 hinged seams via etched copper traces inside SiO2-Kapton rigid-flex hinges and across 7 closing seams via staggered gold pogo pins with LTC4412 ideal-diode OR-ing and 45-degree EPM locks. Jetson heat conducts wire-free via filled Cu thermal vias, PCM, and 45-degree Al chamfer pads to the 6th Z93 cooling face, protected by Graded-Z Al/Ta/HDPE shielding and an 8.5us SEL cutoff.
 
 ---
 
@@ -50,9 +50,9 @@ TESSERACT-2U is a 2U CubeSat-compatible modular spacecraft architecture in which
 ## PART-III : TECHNICAL PLAN *(Attach as Separate Sheet — Max 3 Pages)*
 
 ### 1. System Architecture & Engineering Rationale
-Standard 1U–2U CubeSats suffer from restricted solar surface area, rigid internal harnesses, and limited payload expansion. Prior modular spacecraft focus either on passive geodesic structural tiles (MIT TESSERAE), thruster-heavy mirror satellites (Surrey/Caltech AAReST), or non-reconnecting femtosats (Cornell KickSat). **TESSERACT-2U** overcomes these gaps by packing **six $10\times 10\text{ cm}$ High-Tg (`170°C`) 4-layer FR4 solar-circuit PCB blades** stacked around an **inner Master Compute/Camera Core + dedicated Cylindrical Power Blade** inside a standard **2U CubeSat dispenser (`100×100×227 mm`)**, unfolding in orbit into a self-locked **3D Cube-Within-a-Cube (Tesseract) topology** without thrusters:
+Standard 1U–2U CubeSats suffer from restricted solar surface area, rigid internal harnesses, and limited payload expansion. Prior modular spacecraft focus either on passive geodesic structural tiles (MIT TESSERAE), thruster-heavy mirror satellites (Surrey/Caltech AAReST), or non-reconnecting femtosats (Cornell KickSat). **TESSERACT-2U** overcomes these gaps with a **hollow-core 6-blade origami cube** (**5 solar PCBs + 1 dedicated White Z93 cooling PCB**, **zero floating center shelves**, and **zero wires**) inside a standard **2U CubeSat dispenser (`100×100×227 mm`)**:
 
-1. **Deterministic Origami Cube-Net & Launch Clamping (Zero Floppy-Tether Tangling):** In $0g$, disconnected tiles or loose floppy tethers fail to fold into a hollow 3D cube because magnetic force drops as $1/r^3\text{–}1/r^4$ and flat piles represent lower magnetic energy traps. Here, the six outer blades are pre-linked in an **origami cube-net** via **spring-assisted Polyimide (Kapton) flex-hinges** (laminated beryllium-copper leaf springs). During launch, **4 corner guide rods + a Nichrome burn-wire tension clamp** lock the vertical blade stack rigid against random vibration. Upon burn-wire release, the spring-Kapton hinges fold all six blades deterministically into a hollow outer cube around the central core—keeping every mating edge inside the **2–5 cm EPM capture zone**, with **solar cells facing outward** and **conformal-coated electronics protected inward**.
+1. **Deterministic Origami Cube-Net & Rigid-Flex Kapton Interconnects (Zero Wires):** All avionics—**Jetson Nano SOM**, **3× STM32H7 TMR**, **FRAM**, **LoRa/Camera**, and **cylindrical `14500` LiFePO4 cells**—mount flat on the **inner green PCB backs of the 5 outer solar blades**. The 5 hinged seams use **SiO₂-Kapton rigid-flex PCB hinges** with **etched `2 oz` copper `VBUS`, `GND`, and `CAN` traces inside the flex itself** (bonded to BeCu leaf springs), while **4 corner guide rods + a Nichrome burn-wire** clamp the 6 vertical blades rigid for launch. Upon release, the blades unfold deterministically into a hollow 3D cube with solar cells outside and electronics protected inside.
 2. **45° Beveled Edge Chamfers, Pole-Keyed Switchable EPMs & Recessed Bumpers:** Each outer blade edge is machined with a **45° beveled chamfer** so magnets seat flush **only** at the 90° 3D cube corner angle—physically preventing flat-clump locking. Corners integrate **switchable Electropermanent Magnets (AlNiCo-5 + N52 NdFeB)** pulsed for <100 ms by **12V–24V boost capacitor-discharge MOSFET H-bridges** (preventing battery brownout). Asymmetric North/South pole keying blocks wrong-order jamming, while symmetric opposing edge pairs minimize net geomagnetic dipole torque ($\tau = \mathbf{M}\times\mathbf{B}$) once latched. **Silicone impact bumpers are recessed beside the EPM iron keepers** so poles mate metal-to-metal with zero magnetic air-gap loss, and **Hall-sensor fault detection** triggers an EPM repel/re-seat pulse if any corner misaligns.
 3. **Force-Balanced Staggered Pogo Bus & Ideal-Diode OR-ing:** Each seam uses **4 low-force staggered gold pogo pins** (`GND` mates first; ~120 g total spring push-back vs. **≥ 600–1,000 g EPM holding force**) carrying differential **`CAN` (or `TCA4311` hot-swap `I2C` + TVS ESD)** and **`LTC4412`/`LM74700` ideal-diode OR-ing** to eliminate shaded-panel back-feeding.
 4. **5 Solar Faces + 1 Dedicated Cooling Face, Wire-Free Jetson Nano PCB Cooling & LiFePO4 Core:** Only **5 outer faces carry solar cells**; the **6th outer face is a dedicated White Z93 cooling radiator** ($\alpha_s=0.15, \varepsilon=0.89$, no solar cells). A surface-mounted **NVIDIA Jetson Nano SOM** sits directly on the **inner PCB surface of a solar blade** with **zero wires anywhere in the spacecraft**: (a) **0.3 mm filled Cu thermal vias + 2 oz Cu inner planes** + **Al 6061-T6 cold-plate + 60 g PCM (14.82 kJ)** conduct heat across **45° beveled Al chamfer pads** directly into the **6th White Z93 cooling face** (keeping Jetson at **28.6 °C** sunlit / **32.8 °C** 7.5 W burst peak vs. `154.6 °C` uncooled FR4); (b) **PEEK thermal standoffs + aluminized Kapton MLI** decouple `+72.8 °C` solar cells; and (c) the **cylindrical `14500` LiFePO4 Power Blade** uses a **2.2 W Kapton heater** holding `+7.6 °C` through 35.5-min eclipses (`0–45 °C` safe window).
@@ -61,22 +61,20 @@ Standard 1U–2U CubeSats suffer from restricted solar surface area, rigid inter
 
 ```mermaid
 flowchart TB
-    subgraph Stowed["Stowed 2U Launch Stack (100x100x227 mm)"]
-        InnerS["Inner Master Core (TMR MCUs + Cam + LoRa) + Cylindrical 14500 Power Blade"]
-        BladesS["6 Stacked 10x10 cm High-Tg FR4 Blades + Corner Guide Rods + Burn-Wire Lock"]
+    subgraph Stowed["Stowed 2U Launch Stack (100x100x227 mm, Zero Center Shelf)"]
+        BladesS["6 Stacked 10x10 cm PCBs (5 Solar Faces + 1 Z93 Cooling Face) + Corner Rods + Burn-Wire"]
     end
 
-    Stowed -->|"Burn-Wire Release -> Spring-Kapton Origami Cube-Net Unfolding"| Deployed
+    Stowed -->|"Burn-Wire Release -> Rigid-Flex Kapton Origami Unfolding"| Deployed
 
-    subgraph Deployed["Self-Assembled 3D Tesseract (Cube-Within-a-Cube)"]
-        InnerD["Suspended Inner Core: Master TMR + 14500 LiFePO4 Power Blade + LoRa Patch"]
-        OuterCube["Expanded 6-Face Outer Cube (Solar Outside, Conformal Circuits Protected Inside)"]
-        Joints["45 deg Beveled Chamfers + Flush Keyed EPMs + Recessed Bumpers + 4-Pin CAN/Power"]
+    subgraph Deployed["Hollow-Core 3D Cube (All Avionics on 5 Solar PCB Backs, Zero Wires)"]
+        SolarBacks["5 Solar PCB Backs: Jetson Nano + TMR STM32H7/FRAM + 14500 LiFePO4 + LoRa/B-Dot"]
+        CoolFace["6th Face: Dedicated White Z93 Cooling Radiator (Cu Vias + 45 deg Al Pads)"]
+        Joints["5 Rigid-Flex Cu Hinge Seams + 7 Closing EPM/4-Pin Gold Pogo Seams"]
     end
 
-    OuterCube <-->|"Origami Flex-Hinges + Hall Fault Recovery"| Joints
-    OuterCube -->|"LTC4412 Ideal-Diode Pooled Solar Bus"| InnerD
-    InnerD -->|"LoRa Telemetry"| GS["Ground Station + Basilisk Dipole/Drag Sim"]
+    SolarBacks <-->|"Zero-Wire Kapton Flex Traces + Gold Pogo CAN/Power"| Joints
+    SolarBacks -->|"Solid Cu Vias + 45 deg Al Chamfer Pads"| CoolFace
 ```
 
 ---
