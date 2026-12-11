@@ -2,7 +2,7 @@
 
 **TESSERACT-2U** is a 2U CubeSat-compatible (`100 × 100 × 227 mm`, ~2.4 kg) modular spacecraft architecture engineered for **ISRO PSLV-XL / POEM-4 (550 km Sun-Synchronous Orbit, 97.6° inclination)** and the **TNSCST Student Satellite Design Grant**.
 
-It folds **six High-Tg (`170 °C`) 4-layer FR4 solar-circuit PCB petals** around a space-hardened **Inner Master Core** (surface-mounted **NVIDIA Jetson Nano SOM**, **3× STM32H7 TMR Voter**, **FM25V10 FRAM**, and **cylindrical `14500` LiFePO4 Power Blade**) using **SiO₂-coated Kapton + BeCu origami hinges**, **45° beveled chamfers**, **pole-keyed switchable EPMs (`8.34 N`)**, and **4 staggered gold pogo pins (`1.18 N`, `LTC4412` ideal-diode OR-ing)**.
+It folds **six High-Tg (`170 °C`) 4-layer FR4 PCB petals (5 solar-powered petals + 1 dedicated White Z93 cooling radiator face)** around a **Master TMR STM32H7 / FRAM Core + cylindrical `14500` LiFePO4 Power Blade** with **zero wires anywhere in the spacecraft**—using **SiO₂-coated Kapton + BeCu origami hinges**, **45° beveled chamfers**, **pole-keyed switchable EPMs (`8.34 N`)**, and **4 staggered gold pogo pins (`1.18 N`, `LTC4412` ideal-diode OR-ing)**. A surface-mounted **NVIDIA Jetson Nano SOM** sits directly on the inner PCB surface of one solar blade and is cooled wire-free via filled Cu thermal vias, `60 g` PCM, and `45°` Al chamfer thermal pads into the 6th Z93 cooling face.
 
 ---
 
@@ -14,7 +14,7 @@ The repository root contains a **100% self-contained Three.js WebGL interactive 
 2. **Fairing Jettison & PS4 / POEM-4:** Clamshell fairing separation revealing the 2U rail dispenser.
 3. **550 km SSO Ejection & B-Dot Detumbling:** Spring ejection (`7.589 km/s`) and `6.7 min` planar magnetorquer detumble.
 4. **Deterministic Origami Unfolding & EPM Lock:** Damped torsional spring dynamics (`0.83 s` settle) + `45°` bevel EPM capture.
-5. **Jetson Nano PCB Cooling & Graded-Z Cutaway:** Live thermal flow from Jetson SOM → Al cold-plate + `60 g` PCM → `2 mm` braided Cu strap → `0.014 m²` White Z93 radiator (`28.6 °C` steady vs `154.6 °C` uncooled).
+5. **Jetson Nano on Solar PCB & Zero-Wire Cooling Cutaway:** Live solid-state heat flow from Jetson SOM (on solar PCB inner face) → filled Cu vias + Al cold-plate + `60 g` PCM → `45°` Al chamfer pads → **6th White Z93 cooling face** (`28.6 °C` steady vs `154.6 °C` uncooled, zero wires).
 6. **X-Class Solar Flare Survival Test:** Triggers CME storm particles, `2.0 mm Al + 0.5 mm Ta + 0.5 mm HDPE` Graded-Z shield (`6.95 krad/yr`), and `<8.5 µs` SEL load-switch Safe Storm Mode.
 
 ---

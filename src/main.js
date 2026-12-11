@@ -71,11 +71,11 @@ const chapBars = CHAPTERS.map((ch, idx) => {
 const HOTSPOTS = [
   { key: 'pslv',      label: 'ISRO PSLV-XL (S139 + 6 Strap-ons)', jump: 3.0,  desc: '4-stage launch vehicle lifting TESSERACT-2U from SDSC SHAR to 550 km Sun-Synchronous Orbit (7.589 km/s).' },
   { key: 'dispenser', label: 'POEM-4 / 2U Rail Dispenser',        jump: 23.0, desc: 'Al 6061-T6 2U dispenser (100x100x227 mm) with dual launch-inhibit microswitches & 30-min post-eject safety timer.' },
-  { key: 'origami',   label: 'SiO2-Kapton Origami Solar Petal',   jump: 37.5, desc: 'High-Tg 170°C FR4 blade with BeCu leaf-spring hinges, 45° beveled chamfers & inner MLI thermal isolation.' },
-  { key: 'epm',       label: '45° Bevel EPM + 4 Gold Pogo Pins',  jump: 43.5, desc: 'AlNiCo-5/N52 switchable EPMs (8.34 N hold vs 1.18 N pogo pushback) + LTC4412 ideal-diode CAN/power bus.' },
-  { key: 'jetson',    label: 'NVIDIA Jetson Nano + Al Cold-Plate',jump: 52.0, desc: 'Surface-mounted on 2oz Cu PCB with filled thermal vias, 60g paraffin PCM (14.82 kJ) & M2.5 epoxy staking.' },
-  { key: 'strap',     label: '2mm Braided Cu Thermal Strap',      jump: 54.0, desc: 'Conducts Jetson heat through vacuum directly to the Z93 radiator, preventing 154.6°C uncooled FR4 runaway.' },
-  { key: 'radiator',  label: 'White Z93 Nadir Radiator (0.014m²)',jump: 55.5, desc: 'High-emissivity (ε=0.89, α=0.15) coating radiating core heat to 3K space while holding Jetson at 28.6°C.' },
+  { key: 'origami',   label: '5 Solar Petals + 1 Cooling Face',   jump: 37.5, desc: '5 outer faces carry High-Tg FR4 solar panels; 6th nadir face is a dedicated White Z93 cooling radiator — zero wires.' },
+  { key: 'epm',       label: '45° Bevel EPM + 4 Gold Pogo Pins',  jump: 43.5, desc: 'AlNiCo-5/N52 switchable EPMs (8.34 N hold vs 1.18 N pogo pushback) + LTC4412 ideal-diode CAN/power bus (zero wires).' },
+  { key: 'jetson',    label: 'Jetson Nano on Solar PCB Surface',  jump: 52.0, desc: 'Mounted directly on inner surface of East Solar PCB with filled Cu thermal vias, Al cold-plate & 60g PCM buffer.' },
+  { key: 'strap',     label: 'Zero-Wire Cu Via + 45° Al Thermal Bus', jump: 54.0, desc: 'Solid 2oz Cu PCB plane + 45° beveled Al chamfer pads conduct Jetson heat to the 6th cooling face with zero wires.' },
+  { key: 'radiator',  label: '6th Face: White Z93 Cooling Blade', jump: 55.5, desc: 'Dedicated non-solar radiator face (ε=0.89, α=0.15) radiating core heat to 3K space while holding Jetson at 28.6°C.' },
   { key: 'gradedZ',   label: 'Graded-Z Al/Ta/HDPE + 8.5µs SEL',   jump: 64.0, desc: '2mm Al + 0.5mm Tantalum + 0.5mm HDPE cuts 1-yr TID to 6.95 krad(Si); STM32H7 TMR cuts Jetson in <8.5µs on flares.' },
 ];
 
@@ -244,9 +244,9 @@ function animate(now) {
     <div class="tel-grid">
       <div><small>ORBIT ALT / VEL</small><b>${st.altKm.toFixed(1)} km · ${st.velKms.toFixed(2)} km/s</b></div>
       <div><small>ACCEL / MAX-Q</small><b>${st.accelG.toFixed(2)} g · ${st.qKpa.toFixed(1)} kPa</b></div>
-      <div><small>SOLAR BLADE</small><b>${st.solarTempC.toFixed(1)} °C</b></div>
-      <div><small>JETSON CORE (Cu STRAP)</small><b class="${st.jetsonTempC < 45 ? 'ok' : 'warn'}">${st.jetsonTempC.toFixed(1)} °C (${st.jetsonPowerW.toFixed(1)} W)</b></div>
-      <div><small>Z93 RADIATOR / EPM</small><b>${st.radiatorTempC.toFixed(1)} °C · ${st.epmHoldN.toFixed(2)} N</b></div>
+      <div><small>SOLAR (5 FACES)</small><b>${st.solarTempC.toFixed(1)} °C</b></div>
+      <div><small>JETSON ON SOLAR PCB</small><b class="${st.jetsonTempC < 45 ? 'ok' : 'warn'}">${st.jetsonTempC.toFixed(1)} °C (${st.jetsonPowerW.toFixed(1)} W)</b></div>
+      <div><small>6TH COOLING FACE / EPM</small><b>${st.radiatorTempC.toFixed(1)} °C · ${st.epmHoldN.toFixed(2)} N</b></div>
       <div><small>GRADED-Z DOSE / TMR</small><b>${st.doseRateRadHr.toFixed(2)} rad/h · 98.96%</b></div>
     </div>
   `;

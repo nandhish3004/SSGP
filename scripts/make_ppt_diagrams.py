@@ -96,12 +96,12 @@ def make_architecture_diagram():
     ax.axis("off")
     ax.set_title("TESSERACT-2U Space-Grade Hybrid Architecture", fontweight="bold", fontsize=11)
 
-    draw_box(ax, 0.3, 3.6, 2.7, 1.35, "6x Outer Solar Petals", "SiO2-Kapton Origami + 45° EPM\nPEEK/MLI Thermal Decoupling", "#fef3c7", "#d97706")
-    draw_box(ax, 3.65, 3.6, 2.7, 1.35, "Power Pooling & Blade", "LTC4412 Ideal-Diode + 4-Pin Pogo\n14500 LiFePO4 + 2.2W Heater", "#dbeafe", "#0284c7")
-    draw_box(ax, 7.0, 3.6, 2.7, 1.35, "Z93 Radiator & Strap", "2mm Braided Cu Thermal Strap\n0.014 m² White Z93 (28.6°C)", "#dcfce7", "#16a34a")
+    draw_box(ax, 0.3, 3.6, 2.7, 1.35, "5x Outer Solar Petals", "SiO2-Kapton Origami + 45° EPM\nPEEK/MLI Thermal Decoupling", "#fef3c7", "#d97706")
+    draw_box(ax, 3.65, 3.6, 2.7, 1.35, "Zero-Wire Pogo Bus", "LTC4412 Ideal-Diode + Gold Pogos\n14500 LiFePO4 + 2.2W Heater", "#dbeafe", "#0284c7")
+    draw_box(ax, 7.0, 3.6, 2.7, 1.35, "6th Cooling Face (Z93)", "Dedicated Radiator (No Solar Cells)\n0.014 m² White Z93 (28.6°C)", "#dcfce7", "#16a34a")
 
-    draw_box(ax, 0.8, 1.5, 3.8, 1.45, "Master TMR Supervisor (Rad-Hard Core)", "3x STM32H7 Voter (98.96%) + FRAM\nB-Dot Magnetorquers + 8.5µs SEL Switch", "#e0e7ff", "#4338ca")
-    draw_box(ax, 5.4, 1.5, 3.8, 1.45, "Jetson Nano AI + Graded-Z Shield", "Al Cold-Plate + 60g PCM (14.82 kJ)\n2mm Al + 0.5mm Ta + 0.5mm HDPE (6.95 krad)", "#fce7f3", "#be185d")
+    draw_box(ax, 0.8, 1.5, 3.8, 1.45, "Inner Master TMR Core (Zero Wires)", "3x STM32H7 Voter (98.96%) + FRAM\nB-Dot Magnetorquers + 8.5µs SEL Switch", "#e0e7ff", "#4338ca")
+    draw_box(ax, 5.4, 1.5, 3.8, 1.45, "Jetson on Solar PCB + Graded-Z", "Filled Cu Vias + Al Plate + 60g PCM\n45° Al Pads -> Z93 | Al/Ta/HDPE Shield", "#fce7f3", "#be185d")
 
     draw_box(ax, 2.5, 0.15, 5.0, 0.9, "ISRO POEM-4 / ISTRAC UHF-LoRa Link", "Dual Launch-Inhibit Switches + 30-Min Timer + Safe Storm Mode", "#f1f5f9", "#475569")
 
@@ -169,11 +169,11 @@ def make_scorecard():
     ax.text(5.0, 10.18, "550 km SSO · NASA GEVS & ECSS Ready", ha="center", fontsize=8.5, color="#166534")
 
     items = [
-        ("1. Jetson Cooling (Cu Strap + Z93)", "28.6°C Steady / 32.8°C Burst (vs 154.6°C)"),
-        ("2. Solar Flare & TID (Graded-Z)", "6.95 krad/yr (2.59x Margin) · 8.5µs SEL"),
-        ("3. PSLV Vibration (14.1 Grms)", "fn = 99.0 Hz (>90 Hz Spec) · 4-Rod Lock"),
-        ("4. Origami & EPM Latching", "0.83s Settle · 8.34 N Hold (7.07x Pogo)"),
-        ("5. Eclipse & Outgassing", "+7.6°C Core · ASTM E595 & SiO2-Kapton"),
+        ("1. Jetson on Solar PCB (Zero Wires)", "28.6°C Steady / 32.8°C Burst (vs 154.6°C)"),
+        ("2. 5 Solar + 1 Z93 Cooling Face", "Cu Vias + 45° Al Pads -> Dedicated Radiator"),
+        ("3. Solar Flare & TID (Graded-Z)", "6.95 krad/yr (2.59x Margin) · 8.5µs SEL"),
+        ("4. PSLV Vibration (14.1 Grms)", "fn = 99.0 Hz (>90 Hz Spec) · 4-Rod Lock"),
+        ("5. Origami & EPM Latching", "0.83s Settle · 8.34 N Hold (7.07x Pogo)"),
     ]
     for idx, (k, v) in enumerate(items):
         y = 8.1 - idx * 1.65

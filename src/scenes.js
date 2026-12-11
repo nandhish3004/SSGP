@@ -280,7 +280,7 @@ export function buildSpaceMissionScene(scene) {
 
   const solarTex = createSolarTexture();
   const pcbTex = createPcbTexture('TESSERACT-2U OUTER BLADE');
-  const corePcbTex = createPcbTexture('MASTER TMR + JETSON CARRIER');
+  const corePcbTex = createPcbTexture('MASTER TMR + FRAM + SEL');
   const jetsonTex = createJetsonTexture();
 
   const goldMat = new THREE.MeshStandardMaterial({ color: 0xeab308, metalness: 0.88, roughness: 0.24 });
@@ -326,91 +326,39 @@ export function buildSpaceMissionScene(scene) {
   const innerCore = new THREE.Group();
   satRoot.add(innerCore);
 
-  // Inner Blade 1: Master TMR + Surface-Mounted NVIDIA Jetson Nano Carrier PCB
+  // Inner Blade 1: Master TMR Voter (3x STM32H7) + FRAM + 8.5us SEL Switch + Camera (ZERO WIRES)
   const masterBladeGroup = new THREE.Group();
   innerCore.add(masterBladeGroup);
   const coreCarrierMat = new THREE.MeshStandardMaterial({ map: corePcbTex, roughness: 0.45, metalness: 0.15 });
   const coreBoard = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.075, 1.48), coreCarrierMat);
   masterBladeGroup.add(coreBoard);
 
-  // NVIDIA Jetson Nano / Orin Nano SOM mounted directly on carrier PCB surface!
-  const jetsonGroup = new THREE.Group();
-  jetsonGroup.position.set(-0.08, 0.11, 0.05);
-  const jetsonBody = new THREE.Mesh(
-    new THREE.BoxGeometry(0.95, 0.11, 0.64),
-    new THREE.MeshStandardMaterial({ map: jetsonTex, metalness: 0.45, roughness: 0.35 })
-  );
-  jetsonGroup.add(jetsonBody);
-
-  // Al Cold-Plate + 60g Paraffin PCM Chamber + 4x M2.5 Standoffs
-  const coldPlate = new THREE.Mesh(
-    new THREE.BoxGeometry(0.84, 0.05, 0.52),
-    new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.25 })
-  );
-  coldPlate.position.y = 0.08;
-  jetsonGroup.add(coldPlate);
-
-  const pcmChamber = new THREE.Mesh(
-    new THREE.BoxGeometry(0.36, 0.06, 0.42),
-    new THREE.MeshStandardMaterial({ color: 0x0ea5e9, metalness: 0.35, roughness: 0.3 })
-  );
-  pcmChamber.position.set(0.2, 0.13, 0);
-  jetsonGroup.add(pcmChamber);
-
-  for (const [jx, jz] of [[-0.43, -0.28], [0.43, -0.28], [-0.43, 0.28], [0.43, 0.28]]) {
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.18, 10), alMat);
-    post.position.set(jx, -0.02, jz);
-    jetsonGroup.add(post);
-  }
-  masterBladeGroup.add(jetsonGroup);
-
-  // Graded-Z Radiation Spot Shield (Al + Tantalum + HDPE) above Jetson
-  const gradedZGroup = new THREE.Group();
-  gradedZGroup.position.set(-0.08, 0.36, 0.05);
-  const gzAl = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.03, 0.74), alMat);
-  gzAl.position.y = 0.06;
-  const gzTa = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.022, 0.70), tantalumMat);
-  gzTa.position.y = 0.03;
-  const gzHdpe = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.025, 0.66), hdpeMat);
-  gradedZGroup.add(gzAl, gzTa, gzHdpe);
-  masterBladeGroup.add(gradedZGroup);
-
-  // Master TMR Voter (3x STM32H7 + LEDs) + <8.5us SEL Switch + FRAM
+  // Master TMR Voter (3x STM32H7 + LEDs) + <8.5us SEL Switch + FRAM FM25V10
   const tmrChips = [];
   for (let i = 0; i < 3; i++) {
     const chip = new THREE.Mesh(
-      new THREE.BoxGeometry(0.18, 0.045, 0.18),
+      new THREE.BoxGeometry(0.22, 0.055, 0.22),
       new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.3 })
     );
-    chip.position.set(-0.48 + i * 0.24, 0.06, -0.52);
+    chip.position.set(-0.42 + i * 0.34, 0.065, -0.32);
     masterBladeGroup.add(chip);
-    const led = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 8), new THREE.MeshBasicMaterial({ color: 0x22c55e }));
-    led.position.set(-0.48 + i * 0.24, 0.09, -0.40);
+    const led = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 8), new THREE.MeshBasicMaterial({ color: 0x22c55e }));
+    led.position.set(-0.42 + i * 0.34, 0.10, -0.16);
     masterBladeGroup.add(led);
     tmrChips.push(led);
   }
-
-  // Braided Copper Thermal Strap routing from Jetson Cold-Plate out to Base Z93 White Radiator
-  const strapCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0.25, 0.13, 0.0),
-    new THREE.Vector3(0.55, 0.20, -0.22),
-    new THREE.Vector3(0.75, 0.02, -0.55),
-    new THREE.Vector3(0.62, -0.45, -0.82),
-    new THREE.Vector3(0.25, -0.95, -0.88),
-  ]);
-  const thermalStrap = new THREE.Mesh(new THREE.TubeGeometry(strapCurve, 24, 0.048, 8, false), copperMat);
-  masterBladeGroup.add(thermalStrap);
-
-  const heatBeads = [];
-  for (let i = 0; i < 6; i++) {
-    const bead = new THREE.Mesh(
-      new THREE.SphereGeometry(0.065, 10, 10),
-      new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.9 })
-    );
-    bead.userData = { curve: strapCurve, offset: i / 6 };
-    masterBladeGroup.add(bead);
-    heatBeads.push(bead);
-  }
+  const framChip = new THREE.Mesh(
+    new THREE.BoxGeometry(0.26, 0.05, 0.18),
+    new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.35, metalness: 0.4 })
+  );
+  framChip.position.set(-0.32, 0.065, 0.34);
+  masterBladeGroup.add(framChip);
+  const selChip = new THREE.Mesh(
+    new THREE.BoxGeometry(0.26, 0.05, 0.18),
+    new THREE.MeshStandardMaterial({ color: 0x7c2d12, emissive: 0x9a3412, emissiveIntensity: 0.35 })
+  );
+  selChip.position.set(0.32, 0.065, 0.34);
+  masterBladeGroup.add(selChip);
 
   // Inner Blade 2: Dedicated Cylindrical 14500 LiFePO4 Power Blade + PEEK Standoffs
   const powerBlade = new THREE.Group();
@@ -500,6 +448,66 @@ export function buildSpaceMissionScene(scene) {
   const eastMesh = makeBladeMesh(false);
   satRoot.add(eastMesh);
 
+  // Mount NVIDIA Jetson Nano SOM directly on the INNER PCB surface (-Y) of the East Solar Blade (ZERO WIRES!)
+  const jetsonGroup = new THREE.Group();
+  jetsonGroup.position.set(0.05, -0.10, 0.0);
+  jetsonGroup.rotation.x = Math.PI; // faces inward (-Y of blade)
+  const jetsonBody = new THREE.Mesh(
+    new THREE.BoxGeometry(0.95, 0.11, 0.64),
+    new THREE.MeshStandardMaterial({ map: jetsonTex, metalness: 0.45, roughness: 0.35 })
+  );
+  jetsonGroup.add(jetsonBody);
+  const coldPlate = new THREE.Mesh(
+    new THREE.BoxGeometry(0.84, 0.05, 0.52),
+    new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.25 })
+  );
+  coldPlate.position.y = 0.08;
+  jetsonGroup.add(coldPlate);
+  const pcmChamber = new THREE.Mesh(
+    new THREE.BoxGeometry(0.36, 0.06, 0.42),
+    new THREE.MeshStandardMaterial({ color: 0x0ea5e9, metalness: 0.35, roughness: 0.3 })
+  );
+  pcmChamber.position.set(0.2, 0.13, 0);
+  jetsonGroup.add(pcmChamber);
+  for (const [jx, jz] of [[-0.43, -0.28], [0.43, -0.28], [-0.43, 0.28], [0.43, 0.28]]) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.18, 10), alMat);
+    post.position.set(jx, -0.02, jz);
+    jetsonGroup.add(post);
+  }
+  eastMesh.add(jetsonGroup);
+
+  // Solid 2oz Cu PCB Thermal Bus Bar on East Solar Blade -> 45-deg Al Chamfer Pad -> 6th Cooling Blade (NO WIRES!)
+  const cuThermalBus = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.025, 0.24), copperMat);
+  cuThermalBus.position.set(-0.78, -0.052, 0);
+  eastMesh.add(cuThermalBus);
+  const strapCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-0.35, -0.12, 0),
+    new THREE.Vector3(-0.80, -0.09, 0),
+    new THREE.Vector3(-1.24, -0.06, 0),
+  ]);
+  const heatBeads = [];
+  for (let i = 0; i < 4; i++) {
+    const bead = new THREE.Mesh(
+      new THREE.SphereGeometry(0.055, 10, 10),
+      new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.9 })
+    );
+    bead.userData = { curve: strapCurve, offset: i / 4 };
+    eastMesh.add(bead);
+    heatBeads.push(bead);
+  }
+
+  // Graded-Z Radiation Spot Shield (Al + Tantalum + HDPE) over Jetson on East Solar PCB
+  const gradedZGroup = new THREE.Group();
+  gradedZGroup.position.set(0.05, -0.34, 0.0);
+  gradedZGroup.rotation.x = Math.PI;
+  const gzAl = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.03, 0.74), alMat);
+  gzAl.position.y = 0.06;
+  const gzTa = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.022, 0.70), tantalumMat);
+  gzTa.position.y = 0.03;
+  const gzHdpe = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.025, 0.66), hdpeMat);
+  gradedZGroup.add(gzAl, gzTa, gzHdpe);
+  eastMesh.add(gradedZGroup);
+
   const northMesh = makeBladeMesh(false);
   satRoot.add(northMesh);
 
@@ -571,14 +579,14 @@ export function buildSpaceMissionScene(scene) {
   upperStageGroup.add(anchors.dispenser);
   anchors.origami.position.set(1.4, 0.6, 1.4);
   satRoot.add(anchors.origami);
-  anchors.jetson.position.set(-0.08, 0.25, 0.05);
-  masterBladeGroup.add(anchors.jetson);
-  anchors.strap.position.set(0.65, -0.35, -0.6);
-  masterBladeGroup.add(anchors.strap);
+  anchors.jetson.position.set(0.05, -0.15, 0);
+  eastMesh.add(anchors.jetson);
+  anchors.strap.position.set(-0.82, -0.12, 0);
+  eastMesh.add(anchors.strap);
   anchors.radiator.position.set(0, -1.35, 0);
   satRoot.add(anchors.radiator);
-  anchors.gradedZ.position.set(-0.08, 0.55, 0.05);
-  masterBladeGroup.add(anchors.gradedZ);
+  anchors.gradedZ.position.set(0.05, -0.45, 0);
+  eastMesh.add(anchors.gradedZ);
   anchors.epm.position.set(1.25, 1.15, 0);
   satRoot.add(anchors.epm);
 
@@ -744,18 +752,18 @@ export function buildSpaceMissionScene(scene) {
         m.emissive.setHex(0x000000);
         m.emissiveIntensity = 0;
       }
-      // In cutaway, front South petal swings open 100 deg; TopLid & East become translucent so Jetson + Strap are crystal clear!
-      const makeGlass = st.cutaway > 0.5 && (idx === 2 || idx === 5);
+      // In cutaway, front South petal swings open 100 deg; West & TopLid become translucent so East Solar PCB + Jetson + Cooling Face are 100% clear!
+      const makeGlass = st.cutaway > 0.5 && (idx === 1 || idx === 5);
       m.transparent = makeGlass;
-      m.opacity = makeGlass ? 0.24 : 1.0;
+      m.opacity = makeGlass ? 0.22 : 1.0;
     });
     pcbMatList.forEach((m, idx) => {
-      const makeGlass = st.cutaway > 0.5 && (idx === 2 || idx === 5);
+      const makeGlass = st.cutaway > 0.5 && (idx === 1 || idx === 5);
       m.transparent = makeGlass;
-      m.opacity = makeGlass ? 0.24 : 1.0;
+      m.opacity = makeGlass ? 0.22 : 1.0;
     });
 
-    gradedZGroup.position.y = 0.36 + st.cutaway * 0.55;
+    gradedZGroup.position.y = -0.34 - st.cutaway * 0.38;
 
     const heatSpeed = st.jetsonPowerW > 0.5 ? 0.55 : 0.15;
     heatBeads.forEach((b) => {

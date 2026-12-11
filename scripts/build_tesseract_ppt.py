@@ -241,9 +241,9 @@ def build_ppt():
     add_header(s2, "OBJECTIVE")
     add_pill(s2, 0.65, 1.50, 2.85, 0.45, "Primary Objectives", PILL_BLUE)
     add_bullets(s2, 0.65, 2.08, 6.85, 2.15, [
-        "• Pack 6 solar PCB petals around an Inner Core inside a standard 2U PSLV dispenser (100×100×227 mm).",
-        "• Unfold deterministically in zero-gravity using spring-Kapton origami hinges and 45° beveled EPM locks.",
-        "• Keep a surface-mounted NVIDIA Jetson Nano cool (28.6°C) and safe from solar flares in LEO vacuum."
+        "• Pack 5 solar petals + 1 dedicated cooling face around an Inner Core in a 2U dispenser (100×100×227 mm).",
+        "• Unfold deterministically in 0 g using spring-Kapton origami hinges and 45° EPM locks with ZERO wires.",
+        "• Mount NVIDIA Jetson Nano directly on a solar PCB inner face and cool it wire-free to 28.6°C in vacuum."
     ], font_pt=15, space_after=8)
     add_pill(s2, 0.65, 4.35, 2.85, 0.45, "Secondary Objectives", PILL_YELLOW)
     add_bullets(s2, 0.65, 4.92, 6.85, 2.25, [
@@ -360,13 +360,13 @@ def build_ppt():
     add_header(s6, "PROPOSED SYSTEM")
     add_pill(s6, 0.60, 1.45, 2.45, 0.45, "System Overview", PILL_YELLOW)
     add_bullets(s6, 0.60, 2.02, 5.95, 1.35, [
-        "TESSERACT-2U packs 6 High-Tg FR4 solar petals around a space-hardened Inner Core (Jetson Nano + TMR + LiFePO4 Power Blade) inside a 2U launcher, unfolding into a locked 3D cube in 0.83 seconds."
+        "TESSERACT-2U packs 5 solar petals + 1 cooling face around an Inner Core (TMR + LiFePO4 Power Blade) with zero wires, unfolding into a locked 3D cube in 0.83 seconds."
     ], font_pt=14.5, space_after=4)
     add_pill(s6, 0.60, 3.45, 2.45, 0.45, "Key Features", PILL_SLATE)
     add_bullets(s6, 0.60, 4.02, 5.95, 3.15, [
-        "• Zero-Tangle Origami: SiO₂-Kapton + BeCu spring hinges fold deterministically into the 2.5 cm EPM zone.",
+        "• Zero-Wire Origami: SiO₂-Kapton hinges + gold pogo pins eliminate every wire harness.",
         "• Flush 45° Chamfer Lock: Pole-keyed EPMs (8.34 N) overpower 4 gold pogo pins (1.18 N) cleanly.",
-        "• Vacuum Jetson Cooling: Cu thermal vias, 60g PCM, & 2mm Cu strap dump heat to a Z93 radiator (28.6°C).",
+        "• Jetson on Solar PCB: Cu thermal vias, 60g PCM & 45° Al pads conduct heat to the 6th Z93 cooling face.",
         "• Solar Flare Armor: 2mm Al + 0.5mm Tantalum + 0.5mm HDPE shield + 8.5 µs SEL auto-cutoff.",
         "• Flight-Safe Core: TMR STM32H7 voter (98.96%), FRAM, B-dot coils & dual launch-inhibit switches."
     ], font_pt=14, space_after=6)
@@ -389,10 +389,10 @@ def build_ppt():
     add_pill(s7, 4.30, 1.45, 2.55, 0.45, "Thermal & Radiation", PILL_BLUE)
     add_bullets(s7, 4.30, 1.98, 3.55, 2.35, [
         "• Al Cold-Plate + 60g Paraffin PCM",
-        "• 2mm Braided Cu Strap + Z93 Radiator",
+        "• Filled Cu Vias + 45° Al Thermal Pads",
+        "• 6th Face White Z93 Cooling Radiator",
         "• Graded-Z (2mm Al + 0.5mm Ta + HDPE)",
-        "• <8.5 µs SEL Current-Trip Switch",
-        "• PEEK Standoffs & Gold MLI Foil"
+        "• <8.5 µs SEL Switch + Zero Wires"
     ], font_pt=13.5, space_after=5)
     add_pill(s7, 0.55, 4.60, 2.65, 0.45, "Simulation & CAD Tools", PILL_MINT)
     add_bullets(s7, 0.55, 5.15, 7.20, 1.95, [
@@ -446,9 +446,9 @@ def build_ppt():
     add_pic_fit(s9, IMG_DIR / "pcb_board.jpg", 8.55, 1.65, 4.20, 3.15)
     add_caption(s9, 8.55, 4.88, 4.20, "High-Tg 4-Layer FR4 Avionics & Thermal Via Carrier")
     add_bullets(s9, 0.55, 5.60, 12.20, 1.75, [
-        "• Layer 1 (Outer Origami Solar Shell): 6× High-Tg FR4 petals with SiO₂-Kapton hinges, 45° EPMs, gold pogo bus & MLI foil.",
-        "• Layer 2 (Shielded Flight Bus): 3× STM32H7 TMR voter (98.96%), FRAM, B-dot magnetorquers, & 14500 LiFePO4 Power Blade.",
-        "• Layer 3 (Cooled Edge-AI Payload): Surface-mounted Jetson Nano + Al cold-plate + 60g PCM + Cu strap → Z93 radiator + Graded-Z shield."
+        "• Layer 1 (5 Solar + 1 Cooling Face): 5 High-Tg FR4 solar petals + 1 dedicated White Z93 cooling radiator face (zero wires).",
+        "• Layer 2 (Jetson on Solar PCB Surface): Jetson Nano on East solar PCB inner face cooled via Cu vias & 45° Al pads + Graded-Z.",
+        "• Layer 3 (Zero-Wire Inner Flight Bus): 3× STM32H7 TMR voter (98.96%), FRAM, B-dot coils & 14500 LiFePO4 Power Blade."
     ], font_pt=14, space_after=5, bold_prefix=True)
 
     # -------------------------------------------------------------------------
@@ -495,13 +495,13 @@ def build_ppt():
     s12 = prs.slides.add_slide(blank)
     add_header(s12, "MODULE 3 – JETSON NANO PCB COOLING & THERMAL")
     add_bullets(s12, 0.55, 1.55, 6.45, 5.35, [
-        "Objective: Cool a surface-mounted Jetson Nano in vacuum without air and keep batteries in 0–45°C.",
+        "Objective: Cool a Jetson Nano mounted on a solar PCB surface with ZERO wires and 1 dedicated cooling face.",
         "How It Works:",
-        "• Jetson SOM locks onto the Inner Carrier PCB with 4× M2.5 standoffs, epoxy staking & filled Cu thermal vias.",
-        "• Heat flows into an Al cold-plate + 60g paraffin PCM buffer (14.82 kJ), then through a 2 mm braided Cu strap.",
-        "• A 0.014 m² White Z93 radiator (ε=0.89, α=0.15) dumps heat to 3 K space, holding Jetson at 28.6°C (32.8°C burst).",
+        "• Only 5 outer faces have solar cells; the 6th outer face is a dedicated White Z93 cooling radiator (ε=0.89).",
+        "• Jetson SOM sits on a solar PCB inner surface with filled Cu thermal vias, Al cold-plate & 60g PCM (14.82 kJ).",
+        "• Heat flows wire-free via 2 oz Cu inner planes & 45° Al chamfer pads to the 6th Z93 face (28.6°C / 32.8°C burst).",
         "• PEEK standoffs & gold MLI block +72.8°C solar heat; a 2.2 W Kapton heater keeps eclipse core at +7.6°C.",
-        "Output: Prevents 154.6°C uncooled FR4 burnout and keeps LiFePO4 cells safely inside 0–45°C."
+        "Output: Zero wires, prevents 154.6°C FR4 burnout, and keeps LiFePO4 cells safely inside 0–45°C."
     ], font_pt=14, space_after=7, bold_prefix=True)
     add_pic_fit(s12, IMG_DIR / "thermal_validation_chart.png", 7.25, 1.48, 5.55, 2.85)
     add_caption(s12, 7.25, 4.35, 5.55, "Vacuum Thermal Equilibrium: 28.6°C Steady vs 154.6°C Uncooled")
@@ -608,8 +608,8 @@ def build_ppt():
     ], font_pt=15, space_after=6, bold_prefix=True)
     add_bullets(s17, 0.55, 3.15, 6.65, 3.85, [
         "Key Achievements:",
-        "• Engineered deterministic Kapton/BeCu origami + 45° beveled EPM locks (7.07× margin).",
-        "• Solved vacuum Jetson Nano cooling (28.6°C) using Cu strap, 60g PCM & White Z93 radiator.",
+        "• Engineered zero-wire Kapton/BeCu origami (5 solar + 1 cooling face) & 45° EPM locks (7.07×).",
+        "• Cooled solar-PCB-mounted Jetson Nano (28.6°C) wire-free via Cu vias, PCM & 6th Z93 face.",
         "• Added Graded-Z Al/Ta/HDPE shielding (6.95 krad), 8.5 µs SEL switch & 98.96% TMR bus.",
         "• Verified outgassing (ASTM E595), B-dot detumbling (6.7 min) & 99.0 Hz PSLV clearance.",
         "• Delivered an interactive 3D real-physics ISRO mission & unfolding web demonstrator."

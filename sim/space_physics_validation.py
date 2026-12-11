@@ -8,9 +8,10 @@ Orbit (SSO) launch on ISRO PSLV-XL / POEM:
 1. Ascent & Orbital Mechanics (550 km SSO velocity, period, eclipse fraction,
    B-dot detumbling time with planar PCB magnetorquers)
 2. Deterministic Origami Torsional Spring + EPM Capture Dynamics
-3. Vacuum Nodal + Transient PCM Burst Thermal Model (Surface-Mounted Jetson
-   Orin Nano on High-Tg/MCPCB + Al Cold-Plate + Paraffin PCM Buffer +
-   Cu Thermal Strap + Multi-Face Z93 Radiator + PEEK/MLI Solar Decoupling)
+3. Vacuum Nodal + Transient PCM Burst Thermal Model (5 Solar Faces + 1 Dedicated
+   White Z93 Cooling Face; Surface-Mounted Jetson Nano on Solar PCB Inner Face;
+   100% Wire-Free Conduction via Filled Cu Vias, 2 oz Cu Planes, Al Cold-Plate,
+   60g PCM Buffer & 45-deg Al 6061-T6 Chamfer Pads -> Z93 Cooling Face)
 4. Radiation, TID & Solar Flare (X-Class SPE) Graded-Z Shielding & TMR Model
 5. Structural Stowed Random Vibration Frequency (NASA GEVS / PSLV 14.1 Grms)
 
@@ -132,15 +133,17 @@ def solve_thermal_equilibrium(
     heater_power_w: float = 0.0,
 ) -> dict:
     """
-    3-node vacuum thermal network with spacecraft-grade thermal architecture:
-      - Node 1: Sun-facing Outer Solar Blade (0.01 m^2 front + OSR/backside IR),
-                triple-junction / AR-Si cells (alpha=0.82, eta=0.22, eps_front=0.85, eps_back_cavity=0.05 MLI)
-      - Node 2: Inner Master Core PCB + Surface-Mounted Jetson Nano SOM
-                (Cu thermal vias + Al 6061-T6 cold plate + 60g PCM buffer + annealed Cu thermal strap)
-      - Node 3: Distributed Z93 White Radiator Panels (0.025 m^2 anti-sun / nadir faces, alpha=0.15, eps=0.89)
+    3-node vacuum thermal network (ZERO WIRES — pure solid-state PCB/frame conduction):
+      - 5 Outer Blades = Monocrystalline Solar Cells outside + Circuits inside
+      - 1 Outer Blade  = Dedicated White Z93 Cooling Radiator (NO solar cells, alpha=0.15, eps=0.89)
+      - Node 1: Sunlit Outer Solar Skin (0.01 m^2 front, alpha=0.82, eta=0.22, eps_front=0.85)
+      - Node 2: Jetson Nano SOM mounted on inner PCB surface of a Solar Blade
+                (coupled via 0.3 mm filled Cu thermal vias + 2 oz Cu planes + Al cold-plate +
+                 60g PCM buffer + 45-deg Al 6061-T6 chamfer thermal pads directly to Node 3)
+      - Node 3: Dedicated 6th White Z93 Cooling Face (0.014 m^2 including chamfer radiator tabs)
     """
     area_solar = 0.01  # 10x10 cm single sun-facing outer blade
-    area_rad = 0.014  # 10x10 cm nadir Z93 radiator + 40 cm2 edge radiator tabs (sized to prevent eclipse over-cooling)
+    area_rad = 0.014  # Dedicated 6th Z93 cooling face (10x10 cm) + 40 cm2 chamfer radiator tabs
 
     alpha_solar = 0.82
     eta_cell = 0.22
@@ -149,9 +152,9 @@ def solve_thermal_equilibrium(
     alpha_z93 = 0.15
     eps_z93 = 0.89
 
-    # Conductive & MLI decoupling
-    g_solar_to_core = 0.012  # PEEK standoffs + thin Kapton hinge neck
-    g_core_to_rad = 0.85     # Al cold-plate + filled Cu thermal vias + 2mm Cu braided thermal strap (R ~ 1.18 K/W)
+    # Conductive & MLI decoupling (100% wire-free!)
+    g_solar_to_core = 0.012  # PEEK standoffs + MLI decoupling between outer solar skin & inner PCB carrier
+    g_core_to_rad = 0.85     # Filled Cu vias + 2 oz Cu plane + 45-deg Al 6061-T6 chamfer contact pads (R ~ 1.18 K/W)
     rad_coupling_mli = 0.03 * area_solar * SIGMA
 
     # External absorbed fluxes
