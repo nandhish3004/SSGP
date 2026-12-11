@@ -73,7 +73,7 @@ const HOTSPOTS = [
   { key: 'dispenser', label: 'POEM-4 / 2U Rail Dispenser',        jump: 23.0, desc: 'Al 6061-T6 2U dispenser (100x100x227 mm) with dual launch-inhibit microswitches & 30-min post-eject safety timer.' },
   { key: 'origami',   label: '5 Solar Petals + 1 Cooling Face',   jump: 37.5, desc: '5 outer faces carry High-Tg FR4 solar panels; 6th nadir face is a dedicated White Z93 cooling radiator — zero wires.' },
   { key: 'epm',       label: '45° Bevel EPM + 4 Gold Pogo Pins',  jump: 43.5, desc: 'AlNiCo-5/N52 switchable EPMs (8.34 N hold vs 1.18 N pogo pushback) + LTC4412 ideal-diode CAN/power bus (zero wires).' },
-  { key: 'jetson',    label: 'Jetson Nano on Solar PCB Surface',  jump: 52.0, desc: 'Mounted directly on inner surface of East Solar PCB with filled Cu thermal vias, Al cold-plate & 60g PCM buffer.' },
+  { key: 'jetson',    label: 'Jetson Nano on Solar PCB Surface',  jump: 52.0, desc: 'Mounted directly on inner surface of North Solar PCB (1 of 5 solar faces) with Cu vias, Al cold-plate & 60g PCM.' },
   { key: 'strap',     label: 'Zero-Wire Cu Via + 45° Al Thermal Bus', jump: 54.0, desc: 'Solid 2oz Cu PCB plane + 45° beveled Al chamfer pads conduct Jetson heat to the 6th cooling face with zero wires.' },
   { key: 'radiator',  label: '6th Face: White Z93 Cooling Blade', jump: 55.5, desc: 'Dedicated non-solar radiator face (ε=0.89, α=0.15) radiating core heat to 3K space while holding Jetson at 28.6°C.' },
   { key: 'gradedZ',   label: 'Graded-Z Al/Ta/HDPE + 8.5µs SEL',   jump: 64.0, desc: '2mm Al + 0.5mm Tantalum + 0.5mm HDPE cuts 1-yr TID to 6.95 krad(Si); STM32H7 TMR cuts Jetson in <8.5µs on flares.' },

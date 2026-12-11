@@ -4,6 +4,7 @@ import {
   createSolarTexture,
   createPcbTexture,
   createJetsonTexture,
+  createRadiatorTexture,
   createGlowSprite,
 } from './textures.js';
 
@@ -279,7 +280,8 @@ export function buildSpaceMissionScene(scene) {
   scene.add(satRoot);
 
   const solarTex = createSolarTexture();
-  const pcbTex = createPcbTexture('TESSERACT-2U OUTER BLADE');
+  const radiatorTex = createRadiatorTexture();
+  const pcbTex = createPcbTexture('TESSERACT-2U SOLAR PCB');
   const corePcbTex = createPcbTexture('MASTER TMR + FRAM + SEL');
   const jetsonTex = createJetsonTexture();
 
@@ -389,17 +391,17 @@ export function buildSpaceMissionScene(scene) {
   const pcbMatList = [];
   const epmGlowMats = [];
 
-  function makeBladeMesh(isRadiatorBase = false) {
+  function makeBladeMesh(isCoolingSurface = false) {
     const g = new THREE.Group();
-    const sMat = isRadiatorBase
-      ? z93WhiteMat.clone()
+    const sMat = isCoolingSurface
+      ? new THREE.MeshStandardMaterial({ map: radiatorTex, metalness: 0.12, roughness: 0.55 })
       : new THREE.MeshStandardMaterial({ map: solarTex, metalness: 0.25, roughness: 0.22 });
     const pMat = new THREE.MeshStandardMaterial({ map: pcbTex, metalness: 0.18, roughness: 0.45 });
     const edgeMat = goldMat.clone();
     solarMatList.push(sMat);
     pcbMatList.push(pMat);
 
-    // +Y = solar/radiator outer face, -Y = green PCB inner face
+    // +Y = solar (or 6th Z93 cooling surface), -Y = green PCB inner face
     const blade = new THREE.Mesh(new THREE.BoxGeometry(petalSize, petalThick, petalSize), [
       edgeMat, edgeMat, sMat, pMat, edgeMat, edgeMat,
     ]);
@@ -425,40 +427,34 @@ export function buildSpaceMissionScene(scene) {
       pin.position.set(S + 0.02, -0.02, k * 0.22);
       g.add(pin);
     }
-    if (!isRadiatorBase) {
-      const mli = new THREE.Mesh(
-        new THREE.PlaneGeometry(petalSize * 0.70, petalSize * 0.70),
-        new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.85, roughness: 0.25, side: THREE.DoubleSide })
-      );
-      mli.rotation.x = Math.PI / 2;
-      mli.position.y = -petalThick * 0.55;
-      g.add(mli);
-    }
     return g;
   }
 
-  // Create the 6 Outer Petals as direct children of satRoot and morph cleanly via Vector3 + Quaternion
-  // between: (1) Exact 2U Vertical Blade Stack -> (2) Origami Cube-Net -> (3) Locked 3D Cube!
-  const basePetalGroup = makeBladeMesh(true);
+  // 5 OUTER SOLAR FACES (Base, West, East, North, South) + 1 DEDICATED COOLING FACE (Top Lid = 6th Face!)
+  const basePetalGroup = makeBladeMesh(false); // Solar face 1 (Bottom)
   satRoot.add(basePetalGroup);
 
-  const westMesh = makeBladeMesh(false);
+  const westMesh = makeBladeMesh(false);       // Solar face 2 (Left -X)
   satRoot.add(westMesh);
 
-  const eastMesh = makeBladeMesh(false);
+  const eastMesh = makeBladeMesh(false);       // Solar face 3 (Right +X)
   satRoot.add(eastMesh);
 
-  // Mount NVIDIA Jetson Nano SOM directly on the INNER PCB surface (-Y) of the East Solar Blade (ZERO WIRES!)
+  const northMesh = makeBladeMesh(false);      // Solar face 4 (Back -Z) — HOSTS JETSON NANO ON INNER PCB FACE!
+  satRoot.add(northMesh);
+
+  // Mount NVIDIA Jetson Nano SOM directly on the INNER PCB surface (-Y) of the North Solar Blade (ZERO WIRES!)
+  // Faces straight forward (+Z) when North folds up 90 deg, visible head-on when Front South petal swings open!
   const jetsonGroup = new THREE.Group();
-  jetsonGroup.position.set(0.05, -0.10, 0.0);
-  jetsonGroup.rotation.x = Math.PI; // faces inward (-Y of blade)
+  jetsonGroup.position.set(0.0, -0.10, 0.05);
+  jetsonGroup.rotation.x = Math.PI;
   const jetsonBody = new THREE.Mesh(
-    new THREE.BoxGeometry(0.95, 0.11, 0.64),
+    new THREE.BoxGeometry(0.98, 0.11, 0.66),
     new THREE.MeshStandardMaterial({ map: jetsonTex, metalness: 0.45, roughness: 0.35 })
   );
   jetsonGroup.add(jetsonBody);
   const coldPlate = new THREE.Mesh(
-    new THREE.BoxGeometry(0.84, 0.05, 0.52),
+    new THREE.BoxGeometry(0.86, 0.05, 0.54),
     new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.25 })
   );
   coldPlate.position.y = 0.08;
@@ -469,21 +465,21 @@ export function buildSpaceMissionScene(scene) {
   );
   pcmChamber.position.set(0.2, 0.13, 0);
   jetsonGroup.add(pcmChamber);
-  for (const [jx, jz] of [[-0.43, -0.28], [0.43, -0.28], [-0.43, 0.28], [0.43, 0.28]]) {
+  for (const [jx, jz] of [[-0.44, -0.28], [0.44, -0.28], [-0.44, 0.28], [0.44, 0.28]]) {
     const post = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.18, 10), alMat);
     post.position.set(jx, -0.02, jz);
     jetsonGroup.add(post);
   }
-  eastMesh.add(jetsonGroup);
+  northMesh.add(jetsonGroup);
 
-  // Solid 2oz Cu PCB Thermal Bus Bar on East Solar Blade -> 45-deg Al Chamfer Pad -> 6th Cooling Blade (NO WIRES!)
-  const cuThermalBus = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.025, 0.24), copperMat);
-  cuThermalBus.position.set(-0.78, -0.052, 0);
-  eastMesh.add(cuThermalBus);
+  // Solid 2oz Cu PCB Thermal Bus Bar running UP (+Z in northMesh local coords -> +Y world) -> 45-deg Al Chamfer -> 6th Cooling Face (Top Lid)! ZERO WIRES!
+  const cuThermalBus = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.026, 0.88), copperMat);
+  cuThermalBus.position.set(0, -0.052, 0.78);
+  northMesh.add(cuThermalBus);
   const strapCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-0.35, -0.12, 0),
-    new THREE.Vector3(-0.80, -0.09, 0),
-    new THREE.Vector3(-1.24, -0.06, 0),
+    new THREE.Vector3(0, -0.12, 0.32),
+    new THREE.Vector3(0, -0.09, 0.80),
+    new THREE.Vector3(0, -0.06, 1.24),
   ]);
   const heatBeads = [];
   for (let i = 0; i < 4; i++) {
@@ -492,29 +488,26 @@ export function buildSpaceMissionScene(scene) {
       new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.9 })
     );
     bead.userData = { curve: strapCurve, offset: i / 4 };
-    eastMesh.add(bead);
+    northMesh.add(bead);
     heatBeads.push(bead);
   }
 
-  // Graded-Z Radiation Spot Shield (Al + Tantalum + HDPE) over Jetson on East Solar PCB
+  // Graded-Z Radiation Spot Shield (Al + Tantalum + HDPE) over Jetson on North Solar PCB
   const gradedZGroup = new THREE.Group();
-  gradedZGroup.position.set(0.05, -0.34, 0.0);
+  gradedZGroup.position.set(0.0, -0.32, 0.05);
   gradedZGroup.rotation.x = Math.PI;
-  const gzAl = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.03, 0.74), alMat);
+  const gzAl = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.03, 0.76), alMat);
   gzAl.position.y = 0.06;
-  const gzTa = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.022, 0.70), tantalumMat);
+  const gzTa = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.022, 0.72), tantalumMat);
   gzTa.position.y = 0.03;
-  const gzHdpe = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.025, 0.66), hdpeMat);
+  const gzHdpe = new THREE.Mesh(new THREE.BoxGeometry(1.00, 0.025, 0.68), hdpeMat);
   gradedZGroup.add(gzAl, gzTa, gzHdpe);
-  eastMesh.add(gradedZGroup);
+  northMesh.add(gradedZGroup);
 
-  const northMesh = makeBladeMesh(false);
-  satRoot.add(northMesh);
-
-  const southMesh = makeBladeMesh(false);
+  const southMesh = makeBladeMesh(false);      // Solar face 5 (Front +Z — swings open in Cutaway)
   satRoot.add(southMesh);
 
-  const topLidMesh = makeBladeMesh(false);
+  const topLidMesh = makeBladeMesh(true);      // 6TH FACE = DEDICATED COOLING SURFACE (White Z93 Radiator, NO Solar!)
   satRoot.add(topLidMesh);
 
   // Curved Kapton flex-hinge loops visible at top of STOWED 2U STACK (exact match to Image 1!)
@@ -529,9 +522,9 @@ export function buildSpaceMissionScene(scene) {
   }
   satRoot.add(stowLoops);
 
-  // Deployable Nitinol UHF/LoRa Antenna on Top Lid
+  // Deployable Nitinol UHF/LoRa Antenna on Top Lid (+Y outward!)
   const antennaRod = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.022, 1.8, 8), alMat);
-  antennaRod.position.set(0.6, -0.9, 0.6);
+  antennaRod.position.set(0.6, 0.9, 0.6);
   topLidMesh.add(antennaRod);
 
   // ---------------------------------------------------------------------------
@@ -579,14 +572,14 @@ export function buildSpaceMissionScene(scene) {
   upperStageGroup.add(anchors.dispenser);
   anchors.origami.position.set(1.4, 0.6, 1.4);
   satRoot.add(anchors.origami);
-  anchors.jetson.position.set(0.05, -0.15, 0);
-  eastMesh.add(anchors.jetson);
-  anchors.strap.position.set(-0.82, -0.12, 0);
-  eastMesh.add(anchors.strap);
-  anchors.radiator.position.set(0, -1.35, 0);
+  anchors.jetson.position.set(0.0, -0.15, 0.05);
+  northMesh.add(anchors.jetson);
+  anchors.strap.position.set(0.0, -0.10, 0.82);
+  northMesh.add(anchors.strap);
+  anchors.radiator.position.set(0, 1.35, 0);
   satRoot.add(anchors.radiator);
-  anchors.gradedZ.position.set(0.05, -0.45, 0);
-  eastMesh.add(anchors.gradedZ);
+  anchors.gradedZ.position.set(0.0, -0.45, 0.05);
+  northMesh.add(anchors.gradedZ);
   anchors.epm.position.set(1.25, 1.15, 0);
   satRoot.add(anchors.epm);
 
@@ -671,9 +664,10 @@ export function buildSpaceMissionScene(scene) {
       satRoot.position.set(st.time < 28.5 ? ejectX * (1 - st.ejectProgress) : 0, 0, 0);
 
       const tumble = st.tumbleAmp;
+      const orbitYaw = THREE.MathUtils.lerp(Math.sin(elapsedSec * 0.35) * 0.65, 0.22, st.cutaway);
       satRoot.rotation.set(
-        Math.sin(elapsedSec * 2.1) * 0.45 * tumble + 0.18,
-        elapsedSec * 0.16 * (1 - st.cutaway * 0.85),
+        Math.sin(elapsedSec * 2.1) * 0.45 * tumble + THREE.MathUtils.lerp(0.18, 0.10, st.cutaway),
+        orbitYaw,
         Math.cos(elapsedSec * 1.7) * 0.35 * tumble
       );
     }
@@ -692,12 +686,14 @@ export function buildSpaceMissionScene(scene) {
     stowLoops.visible = fan < 0.35;
     burnWireMat.emissiveIntensity = st.burnWireGlow * 3.8;
 
-    // Inner Core Blades (2 green vertical blades in center of 2U stack -> suspended Inner Core)
-    masterBladeGroup.position.set(THREE.MathUtils.lerp(-0.18, 0, fan), THREE.MathUtils.lerp(0, 0.18, fan), 0);
+    // Inner Core Blades (2 green vertical blades in center of 2U stack -> tucked neatly in lower center when unfolded)
+    masterBladeGroup.position.set(THREE.MathUtils.lerp(-0.14, 0, fan), THREE.MathUtils.lerp(0, -0.42, fan), THREE.MathUtils.lerp(0, 0.18, fan));
     masterBladeGroup.rotation.z = THREE.MathUtils.lerp(Math.PI / 2, 0, fan);
+    masterBladeGroup.scale.setScalar(THREE.MathUtils.lerp(1.0, 0.66, fan));
 
-    powerBlade.position.set(THREE.MathUtils.lerp(0.18, 0, fan), THREE.MathUtils.lerp(0, -0.32, fan), 0);
+    powerBlade.position.set(THREE.MathUtils.lerp(0.14, 0, fan), THREE.MathUtils.lerp(0, -0.78, fan), THREE.MathUtils.lerp(0, 0.18, fan));
     powerBlade.rotation.z = THREE.MathUtils.lerp(-Math.PI / 2, 0, fan);
+    powerBlade.scale.setScalar(THREE.MathUtils.lerp(1.0, 0.66, fan));
 
     // Helper for exact Quaternion + Vector3 morphing from vertical slotX -> Origami Hinge Pose
     const qFlip = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI, 0, 0));
@@ -720,50 +716,50 @@ export function buildSpaceMissionScene(scene) {
     const axX = new THREE.Vector3(1, 0, 0);
     const axZ = new THREE.Vector3(0, 0, 1);
 
-    // 1. Base Petal (White Z93 Radiator): slot -0.52 -> bottom (0, -S, 0)
-    placeMorphBlade(basePetalGroup, -0.52, qStowL, new THREE.Vector3(0, -S, 0), axX, 0, new THREE.Vector3(0, 0, 0));
+    // 1. Base Petal (Solar Face 1): slot -0.45 -> bottom (0, -S, 0)
+    placeMorphBlade(basePetalGroup, -0.45, qStowL, new THREE.Vector3(0, -S, 0), axX, 0, new THREE.Vector3(0, 0, 0));
 
-    // 2. West Petal (-X): slot -0.80 -> hinge (-S, -S, 0)
-    placeMorphBlade(westMesh, -0.80, qStowL, new THREE.Vector3(-S, -S, 0), axZ, -fold, new THREE.Vector3(-S, 0, 0));
+    // 2. West Petal (Solar Face 2, -X): slot -0.68 -> hinge (-S, -S, 0)
+    placeMorphBlade(westMesh, -0.68, qStowL, new THREE.Vector3(-S, -S, 0), axZ, -fold, new THREE.Vector3(-S, 0, 0));
 
-    // 3. North Petal (-Z): slot -1.08 -> hinge (0, -S, -S)
-    placeMorphBlade(northMesh, -1.08, qStowL, new THREE.Vector3(0, -S, -S), axX, fold, new THREE.Vector3(0, 0, -S));
+    // 3. North Petal (Solar Face 4, -Z — HOSTS JETSON NANO ON INNER FACE): slot -1.14 -> hinge (0, -S, -S)
+    placeMorphBlade(northMesh, -1.14, qStowR, new THREE.Vector3(0, -S, -S), axX, fold, new THREE.Vector3(0, 0, -S));
 
-    // 4. East Petal (+X): slot +0.52 -> hinge (+S, -S, 0)
-    placeMorphBlade(eastMesh, 0.52, qStowR, new THREE.Vector3(S, -S, 0), axZ, fold, new THREE.Vector3(S, 0, 0));
+    // 4. East Petal (Solar Face 3, +X): slot +0.48 -> hinge (+S, -S, 0)
+    placeMorphBlade(eastMesh, 0.48, qStowR, new THREE.Vector3(S, -S, 0), axZ, fold, new THREE.Vector3(S, 0, 0));
 
-    // 5. South Petal (+Z — Front petal, swings open ~100 deg in Cutaway): slot +0.80 -> hinge (0, -S, +S)
-    placeMorphBlade(southMesh, 0.80, qStowR, new THREE.Vector3(0, -S, S), axX, -(fold + frontCutOpen), new THREE.Vector3(0, 0, S));
+    // 5. South Petal (Solar Face 5, +Z — Front petal, swings open ~100 deg in Cutaway): slot +0.76 -> hinge (0, -S, +S)
+    placeMorphBlade(southMesh, 0.76, qStowR, new THREE.Vector3(0, -S, S), axX, -(fold + frontCutOpen), new THREE.Vector3(0, 0, S));
 
-    // 6. Top Lid Petal: slot +1.08 -> hinged to outer edge of North wall
+    // 6. Top Lid Petal (6TH DEDICATED COOLING SURFACE — White Z93 Radiator): slot +1.05 -> hinged to outer edge of North wall
     const northTip = new THREE.Vector3(0, -S + petalSize * Math.sin(fold), -S - petalSize * Math.cos(fold));
-    placeMorphBlade(topLidMesh, 1.08, qStowR, northTip, axX, fold + topFold, new THREE.Vector3(0, 0, -S));
+    placeMorphBlade(topLidMesh, 1.05, qStowR, northTip, axX, fold + topFold, new THREE.Vector3(0, 0, -S));
 
     // EPM pulse glow when edges capture!
     const pulse = Math.max(st.epmPulseSide, st.epmPulseCap);
     epmGlowMats.forEach((m) => { m.opacity = pulse * 0.85; });
 
-    // Cutaway & Thermal Heatmap modes
+    // Cutaway & Thermal Heatmap modes (idx 5 = Top Lid 6th Cooling Face; idx 0..4 = 5 Solar Faces)
     solarMatList.forEach((m, idx) => {
       if (st.manualThermal) {
-        m.emissive.setHex(idx === 0 ? 0x0ea5e9 : 0xea580c);
-        m.emissiveIntensity = idx === 0 ? 0.55 : 0.72;
+        m.emissive.setHex(idx === 5 ? 0x0ea5e9 : 0xea580c);
+        m.emissiveIntensity = idx === 5 ? 0.55 : 0.72;
       } else {
         m.emissive.setHex(0x000000);
         m.emissiveIntensity = 0;
       }
-      // In cutaway, front South petal swings open 100 deg; West & TopLid become translucent so East Solar PCB + Jetson + Cooling Face are 100% clear!
-      const makeGlass = st.cutaway > 0.5 && (idx === 1 || idx === 5);
+      // In cutaway, front South petal swings open 100 deg; keep Top Cooling Face & North Jetson Solar PCB solid and clear!
+      const makeGlass = st.cutaway > 0.5 && (idx === 1 || idx === 2);
       m.transparent = makeGlass;
-      m.opacity = makeGlass ? 0.22 : 1.0;
+      m.opacity = makeGlass ? 0.20 : 1.0;
     });
     pcbMatList.forEach((m, idx) => {
-      const makeGlass = st.cutaway > 0.5 && (idx === 1 || idx === 5);
+      const makeGlass = st.cutaway > 0.5 && (idx === 1 || idx === 2);
       m.transparent = makeGlass;
-      m.opacity = makeGlass ? 0.22 : 1.0;
+      m.opacity = makeGlass ? 0.20 : 1.0;
     });
 
-    gradedZGroup.position.y = -0.34 - st.cutaway * 0.38;
+    gradedZGroup.position.y = -0.32 - st.cutaway * 0.36;
 
     const heatSpeed = st.jetsonPowerW > 0.5 ? 0.55 : 0.15;
     heatBeads.forEach((b) => {
@@ -814,8 +810,8 @@ export function buildSpaceMissionScene(scene) {
         desiredPos.set(Math.sin(sweep) * 5.6 + 3.0, 3.2, Math.cos(sweep) * 5.6 + 1.8);
         desiredTarget.set(0, 0, 0);
       } else if (st.time < 60.0) {
-        desiredPos.set(2.35, 1.85, 3.05);
-        desiredTarget.set(0, -0.05, 0);
+        desiredPos.set(1.45, 1.55, 3.85);
+        desiredTarget.set(0, 0.05, -0.35);
       } else {
         desiredPos.set(4.5, 2.5, 5.4);
         desiredTarget.set(0, 0, 0);

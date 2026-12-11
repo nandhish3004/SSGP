@@ -280,6 +280,48 @@ export function createJetsonTexture() {
 }
 
 /**
+ * Space-Grade White Z93 / Silvered FEP Cooling Radiator Face Texture (6th Face — NO Solar Cells).
+ */
+export function createRadiatorTexture() {
+  const c = makeCanvas(512, 512);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#f1f5f9';
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Anodized Al 6061-T6 chamfer frame
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 18;
+  ctx.strokeRect(9, 9, 494, 494);
+
+  // Subtle thermal radiator grooves / OSR tiles
+  for (let y = 44; y < 468; y += 36) {
+    ctx.fillStyle = y % 72 === 44 ? '#e2e8f0' : '#f8fafc';
+    ctx.fillRect(36, y, 440, 26);
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(36, y, 440, 26);
+  }
+
+  // Clear engineering label
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(74, 206, 364, 96);
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(74, 206, 364, 96);
+  ctx.fillStyle = '#38bdf8';
+  ctx.font = 'bold 24px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('COOLING SURFACE (6TH FACE)', 256, 244);
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = 'bold 17px monospace';
+  ctx.fillText('WHITE Z93 RADIATOR · ZERO SOLAR', 256, 278);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
  * Radial soft glow sprite texture for stars, Sun corona, engine plume & EPM pulses.
  */
 export function createGlowSprite(innerColor = '#ffffff', midColor = 'rgba(255,200,120,0.45)') {
