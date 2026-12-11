@@ -446,8 +446,9 @@ export function buildSpaceMissionScene(scene) {
   // Mount NVIDIA Jetson Nano SOM directly on the INNER PCB surface (-Y) of the North Solar Blade (ZERO WIRES!)
   // Faces straight forward (+Z) when North folds up 90 deg, visible head-on when Front South petal swings open!
   const jetsonGroup = new THREE.Group();
-  jetsonGroup.position.set(0.0, -0.10, 0.05);
+  jetsonGroup.position.set(0.0, -0.11, -0.10);
   jetsonGroup.rotation.x = Math.PI;
+  jetsonGroup.scale.setScalar(1.25);
   const jetsonBody = new THREE.Mesh(
     new THREE.BoxGeometry(0.98, 0.11, 0.66),
     new THREE.MeshStandardMaterial({ map: jetsonTex, metalness: 0.45, roughness: 0.35 })
@@ -686,14 +687,14 @@ export function buildSpaceMissionScene(scene) {
     stowLoops.visible = fan < 0.35;
     burnWireMat.emissiveIntensity = st.burnWireGlow * 3.8;
 
-    // Inner Core Blades (2 green vertical blades in center of 2U stack -> tucked neatly in lower center when unfolded)
-    masterBladeGroup.position.set(THREE.MathUtils.lerp(-0.14, 0, fan), THREE.MathUtils.lerp(0, -0.42, fan), THREE.MathUtils.lerp(0, 0.18, fan));
+    // Inner Core Blades (2 green vertical blades in center of 2U stack -> tucked neatly at lower core when unfolded so North Jetson PCB is unobstructed)
+    masterBladeGroup.position.set(THREE.MathUtils.lerp(-0.14, -0.32, fan), THREE.MathUtils.lerp(0, -0.62, fan), THREE.MathUtils.lerp(0, 0.25, fan));
     masterBladeGroup.rotation.z = THREE.MathUtils.lerp(Math.PI / 2, 0, fan);
-    masterBladeGroup.scale.setScalar(THREE.MathUtils.lerp(1.0, 0.66, fan));
+    masterBladeGroup.scale.setScalar(THREE.MathUtils.lerp(1.0, 0.48, fan));
 
-    powerBlade.position.set(THREE.MathUtils.lerp(0.14, 0, fan), THREE.MathUtils.lerp(0, -0.78, fan), THREE.MathUtils.lerp(0, 0.18, fan));
+    powerBlade.position.set(THREE.MathUtils.lerp(0.14, 0.35, fan), THREE.MathUtils.lerp(0, -0.82, fan), THREE.MathUtils.lerp(0, 0.25, fan));
     powerBlade.rotation.z = THREE.MathUtils.lerp(-Math.PI / 2, 0, fan);
-    powerBlade.scale.setScalar(THREE.MathUtils.lerp(1.0, 0.66, fan));
+    powerBlade.scale.setScalar(THREE.MathUtils.lerp(1.0, 0.48, fan));
 
     // Helper for exact Quaternion + Vector3 morphing from vertical slotX -> Origami Hinge Pose
     const qFlip = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI, 0, 0));
@@ -733,13 +734,14 @@ export function buildSpaceMissionScene(scene) {
 
     // 6. Top Lid Petal (6TH DEDICATED COOLING SURFACE — White Z93 Radiator): slot +1.05 -> hinged to outer edge of North wall
     const northTip = new THREE.Vector3(0, -S + petalSize * Math.sin(fold), -S - petalSize * Math.cos(fold));
-    placeMorphBlade(topLidMesh, 1.05, qStowR, northTip, axX, fold + topFold, new THREE.Vector3(0, 0, -S));
+    const topCutLift = st.cutaway * -0.28; // slight 16 deg lift in cutaway to reveal seam + cooling face clearly!
+    placeMorphBlade(topLidMesh, 1.05, qStowR, northTip, axX, fold + topFold + topCutLift, new THREE.Vector3(0, 0, -S));
 
     // EPM pulse glow when edges capture!
     const pulse = Math.max(st.epmPulseSide, st.epmPulseCap);
     epmGlowMats.forEach((m) => { m.opacity = pulse * 0.85; });
 
-    // Cutaway & Thermal Heatmap modes (idx 5 = Top Lid 6th Cooling Face; idx 0..4 = 5 Solar Faces)
+    // Keep ALL 6 faces 100% solid (zero ghost walls!); only South front petal swings open 100 deg in Cutaway!
     solarMatList.forEach((m, idx) => {
       if (st.manualThermal) {
         m.emissive.setHex(idx === 5 ? 0x0ea5e9 : 0xea580c);
@@ -748,18 +750,15 @@ export function buildSpaceMissionScene(scene) {
         m.emissive.setHex(0x000000);
         m.emissiveIntensity = 0;
       }
-      // In cutaway, front South petal swings open 100 deg; keep Top Cooling Face & North Jetson Solar PCB solid and clear!
-      const makeGlass = st.cutaway > 0.5 && (idx === 1 || idx === 2);
-      m.transparent = makeGlass;
-      m.opacity = makeGlass ? 0.20 : 1.0;
+      m.transparent = false;
+      m.opacity = 1.0;
     });
-    pcbMatList.forEach((m, idx) => {
-      const makeGlass = st.cutaway > 0.5 && (idx === 1 || idx === 2);
-      m.transparent = makeGlass;
-      m.opacity = makeGlass ? 0.20 : 1.0;
+    pcbMatList.forEach((m) => {
+      m.transparent = false;
+      m.opacity = 1.0;
     });
 
-    gradedZGroup.position.y = -0.32 - st.cutaway * 0.36;
+    gradedZGroup.position.set(0.0, -0.32 - st.cutaway * 0.25, -0.10 + st.cutaway * 0.55);
 
     const heatSpeed = st.jetsonPowerW > 0.5 ? 0.55 : 0.15;
     heatBeads.forEach((b) => {
