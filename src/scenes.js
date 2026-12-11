@@ -8,7 +8,6 @@ import {
 } from './textures.js';
 
 export function buildSpaceMissionScene(scene) {
-  // Lighting: Realistic crisp orbital sunlight + subtle Earthshine bounce + warm pad ambient
   const sunLight = new THREE.DirectionalLight(0xfff8eb, 3.6);
   sunLight.position.set(45, 28, 36);
   sunLight.castShadow = true;
@@ -24,7 +23,6 @@ export function buildSpaceMissionScene(scene) {
 
   const glowWhite = createGlowSprite('#ffffff', 'rgba(180,225,255,0.35)');
   const glowAmber = createGlowSprite('#fff7ed', 'rgba(251,146,60,0.62)');
-  const glowCyan = createGlowSprite('#ecfeff', 'rgba(56,189,248,0.65)');
 
   // ---------------------------------------------------------------------------
   // 1. REALISTIC STARFIELD + SUN CORONA + EARTH WITH ATMOSPHERIC FRESNEL HALO
@@ -61,14 +59,9 @@ export function buildSpaceMissionScene(scene) {
   );
   scene.add(starField);
 
-  // Sun disc + corona sprite
   const sunGroup = new THREE.Group();
   sunGroup.position.set(180, 112, 140);
-  const sunCore = new THREE.Mesh(
-    new THREE.SphereGeometry(5.5, 24, 24),
-    new THREE.MeshBasicMaterial({ color: 0xfffbe6 })
-  );
-  sunGroup.add(sunCore);
+  sunGroup.add(new THREE.Mesh(new THREE.SphereGeometry(5.5, 24, 24), new THREE.MeshBasicMaterial({ color: 0xfffbe6 })));
   const sunCorona = new THREE.Sprite(
     new THREE.SpriteMaterial({ map: glowAmber, color: 0xffedd5, transparent: true, blending: THREE.AdditiveBlending })
   );
@@ -76,7 +69,6 @@ export function buildSpaceMissionScene(scene) {
   sunGroup.add(sunCorona);
   scene.add(sunGroup);
 
-  // Earth (positioned below orbital track)
   const earthGroup = new THREE.Group();
   earthGroup.position.set(0, -145, -45);
   const { map: earthMap, specMap: earthSpec, cloudMap } = createEarthTextures();
@@ -90,23 +82,16 @@ export function buildSpaceMissionScene(scene) {
       shininess: 22,
     })
   );
-  // Rotate so India / Sriharikota faces toward orbital track
   earthMesh.rotation.y = -2.95;
   earthMesh.rotation.x = 0.22;
   earthGroup.add(earthMesh);
 
   const cloudMesh = new THREE.Mesh(
     new THREE.SphereGeometry(earthRadius * 1.008, 48, 36),
-    new THREE.MeshLambertMaterial({
-      map: cloudMap,
-      transparent: true,
-      opacity: 0.52,
-      depthWrite: false,
-    })
+    new THREE.MeshLambertMaterial({ map: cloudMap, transparent: true, opacity: 0.52, depthWrite: false })
   );
   earthGroup.add(cloudMesh);
 
-  // Fresnel Atmospheric Rayleigh limb glow
   const atmosMesh = new THREE.Mesh(
     new THREE.SphereGeometry(earthRadius * 1.035, 48, 36),
     new THREE.ShaderMaterial({
@@ -143,29 +128,29 @@ export function buildSpaceMissionScene(scene) {
   // 2. SDSC SHAR SRIHARIKOTA LAUNCH PAD (Chapter 1)
   // ---------------------------------------------------------------------------
   const padGroup = new THREE.Group();
-  const coastMat = new THREE.MeshStandardMaterial({ color: 0x2c4a32, roughness: 0.92 });
-  const padTerrain = new THREE.Mesh(new THREE.CylinderGeometry(36, 42, 1.6, 36), coastMat);
+  const padTerrain = new THREE.Mesh(
+    new THREE.CylinderGeometry(36, 42, 1.6, 36),
+    new THREE.MeshStandardMaterial({ color: 0x2c4a32, roughness: 0.92 })
+  );
   padTerrain.position.y = -0.8;
   padGroup.add(padTerrain);
 
-  // Concrete flame trench & launch pedestal
-  const concreteMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85 });
-  const pedestal = new THREE.Mesh(new THREE.BoxGeometry(8.5, 1.8, 8.5), concreteMat);
+  const pedestal = new THREE.Mesh(
+    new THREE.BoxGeometry(8.5, 1.8, 8.5),
+    new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85 })
+  );
   pedestal.position.y = 0.9;
   padGroup.add(pedestal);
 
-  // Umbilical Service Tower (red/white lattice style)
   const towerGroup = new THREE.Group();
   towerGroup.position.set(-5.2, 0, 0);
   const redSteel = new THREE.MeshStandardMaterial({ color: 0xdc2626, metalness: 0.4, roughness: 0.5 });
   const whiteSteel = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.3, roughness: 0.5 });
   for (let seg = 0; seg < 6; seg++) {
-    const m = seg % 2 === 0 ? redSteel : whiteSteel;
-    const block = new THREE.Mesh(new THREE.BoxGeometry(2.2, 3.0, 2.2), m);
+    const block = new THREE.Mesh(new THREE.BoxGeometry(2.2, 3.0, 2.2), seg % 2 === 0 ? redSteel : whiteSteel);
     block.position.y = 1.5 + seg * 3.0;
     towerGroup.add(block);
   }
-  // Lightning mast + swing arm
   const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 4.5, 8), whiteSteel);
   mast.position.y = 21.5;
   towerGroup.add(mast);
@@ -187,19 +172,15 @@ export function buildSpaceMissionScene(scene) {
   const darkCarbon = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.45 });
   const nozzleMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.35, metalness: 0.85 });
 
-  // Stage 1 (S139 Core) + 6 Strap-on boosters
   const stage1Group = new THREE.Group();
   const s1Core = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.92, 7.6, 28), whiteHull);
   s1Core.position.y = 5.6;
-  stage1Group.add(s1Core);
   const s1Band = new THREE.Mesh(new THREE.CylinderGeometry(0.935, 0.935, 0.95, 28), orangeBand);
   s1Band.position.y = 8.4;
-  stage1Group.add(s1Band);
   const s1Nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.72, 1.1, 20), nozzleMat);
   s1Nozzle.position.y = 1.3;
-  stage1Group.add(s1Nozzle);
+  stage1Group.add(s1Core, s1Band, s1Nozzle);
 
-  // 6 S12 XL Strap-ons
   const strapOns = [];
   for (let i = 0; i < 6; i++) {
     const ang = (i / 6) * Math.PI * 2;
@@ -207,86 +188,68 @@ export function buildSpaceMissionScene(scene) {
     sg.userData.angle = ang;
     const body = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 4.8, 16), whiteHull);
     body.position.y = 4.2;
-    sg.add(body);
     const nose = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.75, 16), orangeBand);
     nose.position.y = 6.95;
-    sg.add(nose);
     const noz = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.26, 0.55, 12), nozzleMat);
     noz.position.y = 1.55;
-    sg.add(noz);
+    sg.add(body, nose, noz);
     sg.position.set(Math.cos(ang) * 1.24, 0, Math.sin(ang) * 1.24);
     stage1Group.add(sg);
     strapOns.push(sg);
   }
   rocketBody.add(stage1Group);
 
-  // Upper Stage (PS2/PS3/PS4 POEM-4 Deck)
   const upperStageGroup = new THREE.Group();
   const ps2Cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.92, 4.2, 28), darkCarbon);
   ps2Cyl.position.y = 11.5;
-  upperStageGroup.add(ps2Cyl);
   const ps4Band = new THREE.Mesh(new THREE.CylinderGeometry(0.94, 0.94, 1.1, 28), orangeBand);
   ps4Band.position.y = 13.8;
-  upperStageGroup.add(ps4Band);
-
-  // POEM-4 Avionics Deck & 2U CubeSat Dispenser Frame at y=14.4
   const poemDeck = new THREE.Mesh(new THREE.CylinderGeometry(0.90, 0.90, 0.45, 24), nozzleMat);
   poemDeck.position.y = 14.55;
-  upperStageGroup.add(poemDeck);
+  upperStageGroup.add(ps2Cyl, ps4Band, poemDeck);
 
+  // 2U CubeSat Dispenser on POEM-4 Deck (100 x 100 x 227 mm proportions)
   const dispenserGroup = new THREE.Group();
-  dispenserGroup.position.set(0, 15.15, 0);
-  const dispFrame = new THREE.Mesh(
-    new THREE.BoxGeometry(0.92, 1.1, 0.92),
-    new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.78, roughness: 0.28, wireframe: false })
-  );
-  // Make dispenser hollow-looking with open side or door
+  dispenserGroup.position.set(0, 15.35, 0);
   const dispRails = new THREE.Mesh(
-    new THREE.BoxGeometry(0.96, 1.12, 0.96),
+    new THREE.BoxGeometry(0.92, 1.65, 0.92),
     new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.25, wireframe: true })
   );
   dispenserGroup.add(dispRails);
   const dispDoor = new THREE.Mesh(
-    new THREE.BoxGeometry(0.92, 0.08, 0.92),
+    new THREE.BoxGeometry(0.90, 0.08, 0.90),
     new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.7, roughness: 0.3 })
   );
-  dispDoor.position.set(0, 0.58, 0);
+  dispDoor.position.set(0, 0.85, 0);
   dispenserGroup.add(dispDoor);
   upperStageGroup.add(dispenserGroup);
 
-  // Payload Fairing Clamshell Halves (split open in Ch 2)
   const fairingLeft = new THREE.Group();
   const fairingRight = new THREE.Group();
-  const halfCylGeo = new THREE.CylinderGeometry(1.06, 1.06, 2.9, 24, 1, false, 0, Math.PI);
+  const halfCylGeo = new THREE.CylinderGeometry(1.06, 1.06, 3.2, 24, 1, false, 0, Math.PI);
   const halfConeGeo = new THREE.ConeGeometry(1.06, 1.85, 24, 1, false, 0, Math.PI);
 
   const flBody = new THREE.Mesh(halfCylGeo, whiteHull);
-  flBody.position.y = 15.8;
+  flBody.position.y = 15.95;
   const flCone = new THREE.Mesh(halfConeGeo, whiteHull);
-  flCone.position.y = 18.17;
+  flCone.position.y = 18.47;
   fairingLeft.add(flBody, flCone);
 
   const frBody = new THREE.Mesh(halfCylGeo, whiteHull);
   frBody.rotation.y = Math.PI;
-  frBody.position.y = 15.8;
+  frBody.position.y = 15.95;
   const frCone = new THREE.Mesh(halfConeGeo, whiteHull);
   frCone.rotation.y = Math.PI;
-  frCone.position.y = 18.17;
+  frCone.position.y = 18.47;
   fairingRight.add(frBody, frCone);
   upperStageGroup.add(fairingLeft, fairingRight);
-
   rocketBody.add(upperStageGroup);
 
-  // Exhaust Plume & Particle System
   const plumeCore = new THREE.Mesh(
     new THREE.ConeGeometry(0.78, 5.4, 20, 1, true),
     new THREE.MeshBasicMaterial({
-      color: 0xffedd5,
-      transparent: true,
-      opacity: 0.88,
-      blending: THREE.AdditiveBlending,
-      side: THREE.DoubleSide,
-      depthWrite: false,
+      color: 0xffedd5, transparent: true, opacity: 0.88,
+      blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false,
     })
   );
   plumeCore.rotation.x = Math.PI;
@@ -300,12 +263,9 @@ export function buildSpaceMissionScene(scene) {
   plumeSprite.position.y = -1.4;
   rocketBody.add(plumeSprite);
 
-  // Pad smoke puffs
   const smokeSprites = [];
   for (let i = 0; i < 24; i++) {
-    const sp = new THREE.Sprite(
-      new THREE.SpriteMaterial({ map: glowWhite, color: 0xe2e8f0, transparent: true, opacity: 0 })
-    );
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowWhite, color: 0xe2e8f0, transparent: true, opacity: 0 }));
     sp.userData = { seed: i * 0.41 };
     padGroup.add(sp);
     smokeSprites.push(sp);
@@ -313,7 +273,7 @@ export function buildSpaceMissionScene(scene) {
   scene.add(rocketRoot);
 
   // ---------------------------------------------------------------------------
-  // 4. TESSERACT-2U SPACECRAFT (REALISTIC ORIGAMI PETALS + INNER CORE + JETSON NANO)
+  // 4. TESSERACT-2U SPACECRAFT — EXACT 2U VERTICAL BLADE STACK -> CUBE-NET -> 3D TESSERACT
   // ---------------------------------------------------------------------------
   const satRoot = new THREE.Group();
   scene.add(satRoot);
@@ -329,42 +289,64 @@ export function buildSpaceMissionScene(scene) {
   const z93WhiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.08, roughness: 0.65 });
   const tantalumMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.82, roughness: 0.3 });
   const hdpeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.05, roughness: 0.5 });
-  const kaptonMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.72, roughness: 0.28, side: THREE.DoubleSide });
+  const kaptonMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.72, roughness: 0.28, side: THREE.DoubleSide });
   const peekMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.5, metalness: 0.1 });
 
-  // Outer Cube Half-Size S = 1.25 units (represents 10 cm x 10 cm x 10 cm unfolded cube; scale: 1 unit = 4 cm)
+  // Outer Cube Half-Size S = 1.25 (2.50 x 2.50 x 2.50 = 10x10x10 cm unfolded)
   const S = 1.25;
   const petalSize = S * 2; // 2.50
-  const petalThick = 0.075;
+  const petalThick = 0.08;
 
-  // Inner Master Core (Suspended inside the Outer Cube on PEEK standoffs / truss)
+  // --- A. 2U VERTICAL RAIL DISPENSER & BURN-WIRE LOCK (Matches Diagram 1: "1. STOWED 2U STACK") ---
+  const launchClampGroup = new THREE.Group();
+  satRoot.add(launchClampGroup);
+
+  // Base support plate + 4 vertical Al 6061-T6 2U corner rails (tall enough for stacked 10x10 cm blades)
+  const railBase = new THREE.Mesh(new THREE.BoxGeometry(2.75, 0.14, 2.75), alMat);
+  railBase.position.y = -1.42;
+  launchClampGroup.add(railBase);
+  for (const [rx, rz] of [[-1.32, -1.32], [1.32, -1.32], [-1.32, 1.32], [1.32, 1.32]]) {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.11, 2.90, 0.11), alMat);
+    rail.position.set(rx, -0.02, rz);
+    launchClampGroup.add(rail);
+  }
+  // Red dashed-style Nichrome Burn-Wire Lock across top of stack!
+  const burnWireMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xf97316, emissiveIntensity: 0.2 });
+  const burnWireBar = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 2.8, 12), burnWireMat);
+  burnWireBar.rotation.z = Math.PI / 2;
+  burnWireBar.position.set(0, 1.36, 0);
+  launchClampGroup.add(burnWireBar);
+  const burnNode = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 12), burnWireMat);
+  burnNode.position.set(0, 1.36, 0);
+  launchClampGroup.add(burnNode);
+
+  // --- B. INNER MASTER CORE + CYLINDRICAL 14500 POWER BLADE (2 Green Vertical Blades in Center of Stack!) ---
+  // In Stowed 2U Stack: two vertical green blades stand side-by-side at X = -0.14 and X = +0.14!
+  // When Unfolded (fanOut -> 1): they open into the suspended Inner Cube (Master Core + Power Blade)!
   const innerCore = new THREE.Group();
   satRoot.add(innerCore);
 
-  // Main Inner Carrier High-Tg PCB
+  // Inner Blade 1: Master TMR + Surface-Mounted NVIDIA Jetson Nano Carrier PCB
+  const masterBladeGroup = new THREE.Group();
+  innerCore.add(masterBladeGroup);
   const coreCarrierMat = new THREE.MeshStandardMaterial({ map: corePcbTex, roughness: 0.45, metalness: 0.15 });
-  const coreBoard = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.07, 1.48), coreCarrierMat);
-  innerCore.add(coreBoard);
+  const coreBoard = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.075, 1.48), coreCarrierMat);
+  masterBladeGroup.add(coreBoard);
 
-  // 4x PEEK Thermal Decoupling Standoffs connecting Core to Outer Chassis
-  for (const [sx, sz] of [[-0.64, -0.64], [0.64, -0.64], [-0.64, 0.64], [0.64, 0.64]]) {
-    const standoff = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.48, 12), peekMat);
-    standoff.position.set(sx, -0.25, sz);
-    innerCore.add(standoff);
-  }
-
-  // NVIDIA Jetson Nano / Orin Nano SOM mounted directly on top of Inner Carrier PCB!
+  // NVIDIA Jetson Nano / Orin Nano SOM mounted directly on carrier PCB surface!
   const jetsonGroup = new THREE.Group();
-  jetsonGroup.position.set(-0.08, 0.12, 0.05);
+  jetsonGroup.position.set(-0.08, 0.11, 0.05);
   const jetsonBody = new THREE.Mesh(
     new THREE.BoxGeometry(0.95, 0.11, 0.64),
     new THREE.MeshStandardMaterial({ map: jetsonTex, metalness: 0.45, roughness: 0.35 })
   );
   jetsonGroup.add(jetsonBody);
 
-  // Al 6061-T6 Cold-Plate Spreader + 60g Paraffin PCM Thermal Buffer Cell
-  const coldPlateMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.25 });
-  const coldPlate = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.05, 0.52), coldPlateMat);
+  // Al Cold-Plate + 60g Paraffin PCM Chamber + 4x M2.5 Standoffs
+  const coldPlate = new THREE.Mesh(
+    new THREE.BoxGeometry(0.84, 0.05, 0.52),
+    new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.25 })
+  );
   coldPlate.position.y = 0.08;
   jetsonGroup.add(coldPlate);
 
@@ -375,50 +357,25 @@ export function buildSpaceMissionScene(scene) {
   pcmChamber.position.set(0.2, 0.13, 0);
   jetsonGroup.add(pcmChamber);
 
-  // 4x M2.5 Standoffs + Blue Epoxy Corner Staking around Jetson SOM
   for (const [jx, jz] of [[-0.43, -0.28], [0.43, -0.28], [-0.43, 0.28], [0.43, 0.28]]) {
     const post = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.18, 10), alMat);
     post.position.set(jx, -0.02, jz);
     jetsonGroup.add(post);
   }
+  masterBladeGroup.add(jetsonGroup);
 
-  // Flexible Braided Copper Thermal Strap curving from Jetson Cold-Plate out to Z93 White Radiator!
-  const strapCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0.25, 0.13, 0.0),
-    new THREE.Vector3(0.55, 0.22, -0.22),
-    new THREE.Vector3(0.75, 0.05, -0.55),
-    new THREE.Vector3(0.62, -0.45, -0.82),
-    new THREE.Vector3(0.25, -0.95, -0.88),
-  ]);
-  const thermalStrap = new THREE.Mesh(new THREE.TubeGeometry(strapCurve, 24, 0.048, 8, false), copperMat);
-  innerCore.add(thermalStrap);
-
-  // Heat-flow pulse beads along thermal strap
-  const heatBeads = [];
-  for (let i = 0; i < 6; i++) {
-    const bead = new THREE.Mesh(
-      new THREE.SphereGeometry(0.065, 10, 10),
-      new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.9 })
-    );
-    bead.userData = { curve: strapCurve, offset: i / 6 };
-    innerCore.add(bead);
-    heatBeads.push(bead);
-  }
-  innerCore.add(jetsonGroup);
-
-  // Graded-Z Radiation Spot Shielding Plate (Al + Tantalum + HDPE cutaway floating just above Jetson)
+  // Graded-Z Radiation Spot Shield (Al + Tantalum + HDPE) above Jetson
   const gradedZGroup = new THREE.Group();
-  gradedZGroup.position.set(-0.08, 0.42, 0.05);
+  gradedZGroup.position.set(-0.08, 0.36, 0.05);
   const gzAl = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.03, 0.74), alMat);
   gzAl.position.y = 0.06;
   const gzTa = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.022, 0.70), tantalumMat);
   gzTa.position.y = 0.03;
   const gzHdpe = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.025, 0.66), hdpeMat);
-  gzHdpe.position.y = 0.0;
   gradedZGroup.add(gzAl, gzTa, gzHdpe);
-  innerCore.add(gradedZGroup);
+  masterBladeGroup.add(gradedZGroup);
 
-  // Master TMR Voter (3x STM32H7 chips + LEDs) + FRAM FM25V10 + <8.5us SEL Switch
+  // Master TMR Voter (3x STM32H7 + LEDs) + <8.5us SEL Switch + FRAM
   const tmrChips = [];
   for (let i = 0; i < 3; i++) {
     const chip = new THREE.Mesh(
@@ -426,27 +383,39 @@ export function buildSpaceMissionScene(scene) {
       new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.3 })
     );
     chip.position.set(-0.48 + i * 0.24, 0.06, -0.52);
-    innerCore.add(chip);
-    const led = new THREE.Mesh(
-      new THREE.SphereGeometry(0.025, 8, 8),
-      new THREE.MeshBasicMaterial({ color: 0x22c55e })
-    );
+    masterBladeGroup.add(chip);
+    const led = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 8), new THREE.MeshBasicMaterial({ color: 0x22c55e }));
     led.position.set(-0.48 + i * 0.24, 0.09, -0.40);
-    innerCore.add(led);
+    masterBladeGroup.add(led);
     tmrChips.push(led);
   }
-  // SEL Switch + FRAM
-  const selChip = new THREE.Mesh(
-    new THREE.BoxGeometry(0.20, 0.045, 0.14),
-    new THREE.MeshStandardMaterial({ color: 0x7c2d12, emissive: 0x9a3412, emissiveIntensity: 0.3 })
-  );
-  selChip.position.set(0.45, 0.06, -0.50);
-  innerCore.add(selChip);
 
-  // Cylindrical 14500 LiFePO4 Power Blade (below carrier PCB, wrapped in Kapton heater + MLI)
+  // Braided Copper Thermal Strap routing from Jetson Cold-Plate out to Base Z93 White Radiator
+  const strapCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0.25, 0.13, 0.0),
+    new THREE.Vector3(0.55, 0.20, -0.22),
+    new THREE.Vector3(0.75, 0.02, -0.55),
+    new THREE.Vector3(0.62, -0.45, -0.82),
+    new THREE.Vector3(0.25, -0.95, -0.88),
+  ]);
+  const thermalStrap = new THREE.Mesh(new THREE.TubeGeometry(strapCurve, 24, 0.048, 8, false), copperMat);
+  masterBladeGroup.add(thermalStrap);
+
+  const heatBeads = [];
+  for (let i = 0; i < 6; i++) {
+    const bead = new THREE.Mesh(
+      new THREE.SphereGeometry(0.065, 10, 10),
+      new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.9 })
+    );
+    bead.userData = { curve: strapCurve, offset: i / 6 };
+    masterBladeGroup.add(bead);
+    heatBeads.push(bead);
+  }
+
+  // Inner Blade 2: Dedicated Cylindrical 14500 LiFePO4 Power Blade + PEEK Standoffs
   const powerBlade = new THREE.Group();
-  powerBlade.position.set(0, -0.34, 0);
-  const pBladeBoard = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.05, 1.36), coreCarrierMat);
+  innerCore.add(powerBlade);
+  const pBladeBoard = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.055, 1.36), coreCarrierMat);
   powerBlade.add(pBladeBoard);
   for (let b = 0; b < 3; b++) {
     const cell = new THREE.Mesh(
@@ -456,35 +425,18 @@ export function buildSpaceMissionScene(scene) {
     cell.rotation.z = Math.PI / 2;
     cell.position.set(0, -0.15, -0.34 + b * 0.34);
     powerBlade.add(cell);
-    // Kapton survival heater band
     const hBand = new THREE.Mesh(new THREE.CylinderGeometry(0.146, 0.146, 0.32, 18), kaptonMat);
     hBand.rotation.z = Math.PI / 2;
     hBand.position.copy(cell.position);
     powerBlade.add(hBand);
   }
-  innerCore.add(powerBlade);
-
-  // Corner Guide Rods + Nichrome Burn-Wire Clamp (visible when stowed, releases at 33.8s)
-  const launchClampGroup = new THREE.Group();
-  satRoot.add(launchClampGroup);
-  for (const [rx, rz] of [[-1.12, -1.12], [1.12, -1.12], [-1.12, 1.12], [1.12, 1.12]]) {
-    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 2.8, 10), alMat);
-    rod.position.set(rx, 0, rz);
-    launchClampGroup.add(rod);
+  for (const [sx, sz] of [[-0.58, -0.58], [0.58, -0.58], [-0.58, 0.58], [0.58, 0.58]]) {
+    const standoff = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.44, 10), peekMat);
+    standoff.position.set(sx, 0.22, sz);
+    powerBlade.add(standoff);
   }
-  const burnWireMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, emissive: 0xf97316, emissiveIntensity: 0 });
-  const burnWire = new THREE.Mesh(new THREE.TorusGeometry(1.52, 0.024, 8, 4), burnWireMat);
-  burnWire.rotation.x = Math.PI / 2;
-  burnWire.rotation.z = Math.PI / 4;
-  burnWire.position.y = 0.85;
-  launchClampGroup.add(burnWire);
 
-  // ---------------------------------------------------------------------------
-  // 6 OUTER HIGH-TG FR4 ORIGAMI SOLAR PETALS (Fold around Inner Core!)
-  // ---------------------------------------------------------------------------
-  const petalsGroup = new THREE.Group();
-  satRoot.add(petalsGroup);
-
+  // --- C. 6 OUTER HIGH-TG FR4 SOLAR BLADES (Exact 2U Vertical Stack -> Origami Net -> 3D Cube) ---
   const solarMatList = [];
   const pcbMatList = [];
   const epmGlowMats = [];
@@ -499,13 +451,13 @@ export function buildSpaceMissionScene(scene) {
     solarMatList.push(sMat);
     pcbMatList.push(pMat);
 
-    // BoxGeometry materials: [+x, -x, +y (outer), -y (inner), +z, -z]
+    // +Y = solar/radiator outer face, -Y = green PCB inner face
     const blade = new THREE.Mesh(new THREE.BoxGeometry(petalSize, petalThick, petalSize), [
       edgeMat, edgeMat, sMat, pMat, edgeMat, edgeMat,
     ]);
     g.add(blade);
 
-    // 45-deg Gold Beveled Chamfer Rail + Pole-Keyed EPM Blocks + 4 Gold Pogo Pins
+    // 45° beveled gold chamfer indicators + Pole-keyed EPMs
     for (const sideX of [-1, 1]) {
       const epm = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.09, 0.24), copperMat);
       epm.position.set(sideX * (S - 0.14), -0.02, 0);
@@ -525,10 +477,9 @@ export function buildSpaceMissionScene(scene) {
       pin.position.set(S + 0.02, -0.02, k * 0.22);
       g.add(pin);
     }
-    // Inner aluminized MLI foil patch (thermally isolates core from outer solar panel)
     if (!isRadiatorBase) {
       const mli = new THREE.Mesh(
-        new THREE.PlaneGeometry(petalSize * 0.72, petalSize * 0.72),
+        new THREE.PlaneGeometry(petalSize * 0.70, petalSize * 0.70),
         new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.85, roughness: 0.25, side: THREE.DoubleSide })
       );
       mli.rotation.x = Math.PI / 2;
@@ -538,62 +489,45 @@ export function buildSpaceMissionScene(scene) {
     return g;
   }
 
-  // Bottom Base Petal = White Z93 Nadir Radiator Panel (y = -S)
-  const basePetal = makeBladeMesh(true);
-  basePetal.position.set(0, -S, 0);
-  // Note: makeBladeMesh puts outer face on +y, so flip basePetal so White Z93 faces outward (-y)
-  basePetal.rotation.x = Math.PI;
-  petalsGroup.add(basePetal);
+  // Create the 6 Outer Petals as direct children of satRoot and morph cleanly via Vector3 + Quaternion
+  // between: (1) Exact 2U Vertical Blade Stack -> (2) Origami Cube-Net -> (3) Locked 3D Cube!
+  const basePetalGroup = makeBladeMesh(true);
+  satRoot.add(basePetalGroup);
 
-  // 4 Side Petals hinged to the 4 edges of the Base Petal!
-  // Plus Top Petal hinged to the North (+Z) Side Petal!
-  const sidePivots = [];
-  const sideConfigs = [
-    { pos: [0, -S, S],   rotY: 0,           axis: 'x', dir: -1 }, // Front (+Z) — opens in Cutaway!
-    { pos: [0, -S, -S],  rotY: Math.PI,     axis: 'x', dir: -1 }, // Back (-Z)
-    { pos: [S, -S, 0],   rotY: Math.PI / 2, axis: 'x', dir: -1 }, // Right (+X)
-    { pos: [-S, -S, 0],  rotY: -Math.PI / 2,axis: 'x', dir: -1 }, // Left (-X)
-  ];
+  const westMesh = makeBladeMesh(false);
+  satRoot.add(westMesh);
 
-  let backSidePivot = null;
-  sideConfigs.forEach((cfg, idx) => {
-    const pivot = new THREE.Group();
-    pivot.position.set(...cfg.pos);
-    pivot.rotation.y = cfg.rotY;
-    // Kapton origami hinge strip
-    const hinge = new THREE.Mesh(new THREE.BoxGeometry(petalSize * 0.88, 0.03, 0.10), kaptonMat);
-    pivot.add(hinge);
+  const eastMesh = makeBladeMesh(false);
+  satRoot.add(eastMesh);
 
-    const mesh = makeBladeMesh(false);
-    // When angle=0 (flat), petal extends along +Z from the hinge; folding +90 deg tilts it up to +Y!
-    // Outer solar surface faces -Y when flat so flipping -90 deg around X makes solar face +Z outward!
-    mesh.position.set(0, 0, S);
-    mesh.rotation.x = Math.PI; // so solar faces outward when folded up
-    pivot.add(mesh);
+  const northMesh = makeBladeMesh(false);
+  satRoot.add(northMesh);
 
-    petalsGroup.add(pivot);
-    sidePivots.push(pivot);
-    if (idx === 1) backSidePivot = pivot;
-  });
+  const southMesh = makeBladeMesh(false);
+  satRoot.add(southMesh);
 
-  // Top Petal hinged to the far edge of Back (-Z) Side Petal
-  const topPivot = new THREE.Group();
-  topPivot.position.set(0, 0, petalSize);
-  backSidePivot.add(topPivot);
-  const topHinge = new THREE.Mesh(new THREE.BoxGeometry(petalSize * 0.88, 0.03, 0.10), kaptonMat);
-  topPivot.add(topHinge);
-  const topMesh = makeBladeMesh(false);
-  topMesh.position.set(0, 0, S);
-  topMesh.rotation.x = Math.PI;
-  topPivot.add(topMesh);
+  const topLidMesh = makeBladeMesh(false);
+  satRoot.add(topLidMesh);
 
-  // Deployable Nitinol UHF/LoRa Tape-Measure Antenna on Top Petal
+  // Curved Kapton flex-hinge loops visible at top of STOWED 2U STACK (exact match to Image 1!)
+  const stowLoops = new THREE.Group();
+  for (const lx of [-0.94, -0.66, 0.66, 0.94]) {
+    const loop = new THREE.Mesh(
+      new THREE.TorusGeometry(0.14, 0.022, 8, 16, Math.PI),
+      kaptonMat
+    );
+    loop.position.set(lx, 1.25, 0);
+    stowLoops.add(loop);
+  }
+  satRoot.add(stowLoops);
+
+  // Deployable Nitinol UHF/LoRa Antenna on Top Lid
   const antennaRod = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.022, 1.8, 8), alMat);
-  antennaRod.position.set(0.6, 0.9, 0.6);
-  topMesh.add(antennaRod);
+  antennaRod.position.set(0.6, -0.9, 0.6);
+  topLidMesh.add(antennaRod);
 
   // ---------------------------------------------------------------------------
-  // 5. SOLAR FLARE CME PARTICLE STREAM (Chapter 6 + Manual Test)
+  // 5. SOLAR FLARE CME PARTICLE STREAM & GRADED-Z SHIELD AURA
   // ---------------------------------------------------------------------------
   const flareGroup = new THREE.Group();
   scene.add(flareGroup);
@@ -608,31 +542,18 @@ export function buildSpaceMissionScene(scene) {
   flareGeo.setAttribute('position', new THREE.BufferAttribute(flarePos, 3));
   const flareParticles = new THREE.Points(
     flareGeo,
-    new THREE.PointsMaterial({
-      color: 0xf97316,
-      size: 0.22,
-      transparent: true,
-      opacity: 0,
-      blending: THREE.AdditiveBlending,
-    })
+    new THREE.PointsMaterial({ color: 0xf97316, size: 0.22, transparent: true, opacity: 0, blending: THREE.AdditiveBlending })
   );
   flareGroup.add(flareParticles);
 
-  // Shield Aura Dome (glows cyan when Graded-Z shield + SEL protection activates)
   const shieldAura = new THREE.Mesh(
     new THREE.SphereGeometry(2.1, 24, 24),
-    new THREE.MeshBasicMaterial({
-      color: 0x38bdf8,
-      transparent: true,
-      opacity: 0,
-      wireframe: true,
-      blending: THREE.AdditiveBlending,
-    })
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0, wireframe: true, blending: THREE.AdditiveBlending })
   );
   satRoot.add(shieldAura);
 
   // ---------------------------------------------------------------------------
-  // 6. HOTSPOTS WORLD ANCHORS (For 3D Projected Callout Pins)
+  // 6. HOTSPOT WORLD ANCHORS
   // ---------------------------------------------------------------------------
   const anchors = {
     pslv: new THREE.Object3D(),
@@ -646,54 +567,47 @@ export function buildSpaceMissionScene(scene) {
   };
   anchors.pslv.position.set(0, 10, 0);
   rocketBody.add(anchors.pslv);
-  anchors.dispenser.position.set(0, 15.2, 0);
+  anchors.dispenser.position.set(0, 15.35, 0);
   upperStageGroup.add(anchors.dispenser);
   anchors.origami.position.set(1.4, 0.6, 1.4);
   satRoot.add(anchors.origami);
   anchors.jetson.position.set(-0.08, 0.25, 0.05);
-  innerCore.add(anchors.jetson);
+  masterBladeGroup.add(anchors.jetson);
   anchors.strap.position.set(0.65, -0.35, -0.6);
-  innerCore.add(anchors.strap);
+  masterBladeGroup.add(anchors.strap);
   anchors.radiator.position.set(0, -1.35, 0);
   satRoot.add(anchors.radiator);
   anchors.gradedZ.position.set(-0.08, 0.55, 0.05);
-  innerCore.add(anchors.gradedZ);
+  masterBladeGroup.add(anchors.gradedZ);
   anchors.epm.position.set(1.25, 1.15, 0);
   satRoot.add(anchors.epm);
 
   // ---------------------------------------------------------------------------
-  // 7. SCENE UPDATE FUNCTION DRIVEN BY PHYSICS STATE
+  // 7. REALISTIC KINEMATIC UPDATE (2U VERTICAL STACK -> ORIGAMI NET -> 3D CUBE)
   // ---------------------------------------------------------------------------
   function update(st, elapsedSec, camera, controls, exploreMode) {
-    // Rotate Earth & clouds subtly
     earthMesh.rotation.y = -2.95 + st.time * 0.004;
     cloudMesh.rotation.y = -2.92 + st.time * 0.0055;
 
-    // Sky background transitions from Sriharikota coastal blue -> mesosphere -> crisp black LEO space
     const skySpaceMix = THREE.MathUtils.clamp((st.altKm - 10) / 85, 0, 1);
-    const bgCol = new THREE.Color(0x3877b0).lerp(new THREE.Color(0x020611), skySpaceMix);
-    scene.background = bgCol;
+    scene.background = new THREE.Color(0x3877b0).lerp(new THREE.Color(0x020611), skySpaceMix);
     starField.visible = skySpaceMix > 0.15;
 
-    // Pad visibility & rocket ascent transform
-    const inLaunchPhase = st.time < 22.0;
     padGroup.visible = st.time < 12.0;
     rocketRoot.visible = st.time < 34.0;
 
     if (st.time < 12.0) {
-      // Launch ascent from pad
       const yLift = st.liftoff * 28.0 * Math.pow(st.time / 12.0, 1.85);
       const xDrift = 8.0 * Math.pow(Math.max(0, st.time - 2.0) / 10.0, 2.0);
       rocketRoot.position.set(xDrift, yLift, 0);
       rocketRoot.rotation.set(0, 0, -THREE.MathUtils.degToRad(90 - st.pitchDeg));
       padGroup.position.set(0, -yLift * 0.15, 0);
 
-      // Smoke puffs on pad during ignition
       smokeSprites.forEach((sp, i) => {
         const active = st.time > 0.2 && st.time < 6.5;
         sp.visible = active;
         if (active) {
-          const p = ((elapsedSec * 0.9 + sp.userData.seed) % 1);
+          const p = (elapsedSec * 0.9 + sp.userData.seed) % 1;
           const ang = i * 1.3;
           sp.position.set(Math.cos(ang) * (1.5 + p * 8.5), 0.5 + p * 2.2, Math.sin(ang) * (1.5 + p * 8.5));
           sp.scale.setScalar(2.5 + p * 6.0);
@@ -701,12 +615,10 @@ export function buildSpaceMissionScene(scene) {
         }
       });
     } else if (st.time < 34.0) {
-      // Orbital view: Rocket upper stage flies horizontally in 550 km LEO
       rocketRoot.position.set(-2.5, 0, 0);
       rocketRoot.rotation.set(0, 0, -Math.PI / 2);
     }
 
-    // Strap-on separation (t=8.2..11.2s)
     strapOns.forEach((sg) => {
       const a = sg.userData.angle;
       const sep = st.strapOnSep;
@@ -715,11 +627,9 @@ export function buildSpaceMissionScene(scene) {
       sg.visible = st.time < 12.5;
     });
 
-    // Stage 1 separation
     stage1Group.position.y = -st.stage1Sep * 14.0;
     stage1Group.visible = st.time < 15.0;
 
-    // Fairing clamshell separation
     fairingLeft.position.set(-st.fairingSep * 5.2, st.fairingSep * 2.2, 0);
     fairingLeft.rotation.z = st.fairingSep * 0.65;
     fairingRight.position.set(st.fairingSep * 5.2, st.fairingSep * 2.2, 0);
@@ -727,7 +637,6 @@ export function buildSpaceMissionScene(scene) {
     fairingLeft.visible = st.time < 19.0;
     fairingRight.visible = st.time < 19.0;
 
-    // Engine plume active during ascent burns
     const burning = st.time > 0.3 && st.time < 21.5;
     plumeCore.visible = burning;
     plumeSprite.visible = burning;
@@ -737,28 +646,22 @@ export function buildSpaceMissionScene(scene) {
       plumeSprite.scale.set(6.2 * flicker, 9.2 * flicker, 1);
     }
 
-    // POEM Dispenser Door & TESSERACT-2U Ejection
     dispDoor.rotation.x = st.poenDoorOpen * -1.85;
-    dispDoor.position.set(0, 0.58 + st.poenDoorOpen * 0.35, -st.poenDoorOpen * 0.45);
+    dispDoor.position.set(0, 0.85 + st.poenDoorOpen * 0.35, -st.poenDoorOpen * 0.45);
 
     if (st.time < 24.2) {
-      // Stowed inside PSLV POEM dispenser!
       satRoot.visible = st.time > 14.5;
-      satRoot.position.set(-2.5 + 15.15 * 0.0, 0, 0);
-      // Match rocket world pos for dispenser
       const wp = new THREE.Vector3();
       anchors.dispenser.getWorldPosition(wp);
       satRoot.position.copy(wp);
       satRoot.quaternion.copy(rocketRoot.quaternion);
-      satRoot.scale.setScalar(0.32);
+      satRoot.scale.setScalar(0.30);
     } else {
-      // Ejected cleanly into free space!
       satRoot.visible = true;
-      satRoot.scale.setScalar(THREE.MathUtils.lerp(0.32, 1.0, THREE.MathUtils.clamp((st.time - 24.2) / 3.2, 0, 1)));
-      const ejectX = THREE.MathUtils.lerp(-2.5 + 15.15, 0.0, THREE.MathUtils.clamp((st.time - 24.2) / 4.2, 0, 1));
+      satRoot.scale.setScalar(THREE.MathUtils.lerp(0.30, 1.0, THREE.MathUtils.clamp((st.time - 24.2) / 3.2, 0, 1)));
+      const ejectX = THREE.MathUtils.lerp(-2.5 + 15.35, 0.0, THREE.MathUtils.clamp((st.time - 24.2) / 4.2, 0, 1));
       satRoot.position.set(st.time < 28.5 ? ejectX * (1 - st.ejectProgress) : 0, 0, 0);
 
-      // Tip-off tumble damped out by B-dot magnetorquers!
       const tumble = st.tumbleAmp;
       satRoot.rotation.set(
         Math.sin(elapsedSec * 2.1) * 0.45 * tumble + 0.18,
@@ -767,72 +670,110 @@ export function buildSpaceMissionScene(scene) {
       );
     }
 
-    // Launch Clamp & Nichrome Burn-Wire Release
+    // -------------------------------------------------------------------------
+    // EXACT 3-STAGE TESSERACT-2U MORPHING:
+    //   fan = 0: STOWED 2U STACK (All 8 blades vertical side-by-side inside 2U rails!)
+    //   fan = 1: ORIGAMI CUBE-NET -> folds 90 deg up into SELF-LOCKED 3D TESSERACT!
+    // -------------------------------------------------------------------------
+    const fan = st.fanOut;
+    const fold = st.sideFoldAngle;
+    const topFold = st.topFoldAngle;
+    const frontCutOpen = st.cutaway * -1.75; // swings front South petal open ~100 deg downward like Image 2!
+
     launchClampGroup.visible = !st.clampReleased;
-    burnWireMat.emissiveIntensity = st.burnWireGlow * 3.5;
+    stowLoops.visible = fan < 0.35;
+    burnWireMat.emissiveIntensity = st.burnWireGlow * 3.8;
 
-    // Origami Folding Kinematics!
-    // When stowed (st.clampReleased === false): blades are stacked compactly around core
-    // When released: side petals fold 0 -> 90 deg; front petal opens further in Cutaway mode!
-    const frontCutOpen = st.cutaway * -1.35; // swings front solar petal open downward/outward to reveal Jetson!
-    sidePivots[0].rotation.x = -(st.sideFoldAngle + frontCutOpen); // Front (+Z)
-    sidePivots[1].rotation.x = -st.sideFoldAngle;                  // Back (-Z)
-    sidePivots[2].rotation.x = -st.sideFoldAngle;                  // Right (+X)
-    sidePivots[3].rotation.x = -st.sideFoldAngle;                  // Left (-X)
-    topPivot.rotation.x = -st.topFoldAngle;
+    // Inner Core Blades (2 green vertical blades in center of 2U stack -> suspended Inner Core)
+    masterBladeGroup.position.set(THREE.MathUtils.lerp(-0.18, 0, fan), THREE.MathUtils.lerp(0, 0.18, fan), 0);
+    masterBladeGroup.rotation.z = THREE.MathUtils.lerp(Math.PI / 2, 0, fan);
 
-    // Also shift stowed/unfolded positions subtly so pre-release looks like compact 2U blade stack
-    const stowFactor = st.clampReleased ? 0 : 1;
-    petalsGroup.scale.set(1 - stowFactor * 0.12, 1, 1 - stowFactor * 0.12);
+    powerBlade.position.set(THREE.MathUtils.lerp(0.18, 0, fan), THREE.MathUtils.lerp(0, -0.32, fan), 0);
+    powerBlade.rotation.z = THREE.MathUtils.lerp(-Math.PI / 2, 0, fan);
+
+    // Helper for exact Quaternion + Vector3 morphing from vertical slotX -> Origami Hinge Pose
+    const qFlip = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI, 0, 0));
+    const qStowL = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI / 2));
+    const qStowR = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -Math.PI / 2));
+    const qHinge = new THREE.Quaternion();
+    const vStow = new THREE.Vector3();
+    const vOrig = new THREE.Vector3();
+    const qOrig = new THREE.Quaternion();
+
+    function placeMorphBlade(mesh, slotX, stowedQ, hingePos, axisVec, angle, localOff) {
+      vStow.set(slotX, 0, 0);
+      qHinge.setFromAxisAngle(axisVec, angle);
+      vOrig.copy(localOff).applyQuaternion(qHinge).add(hingePos);
+      qOrig.copy(qHinge).multiply(qFlip);
+      mesh.position.lerpVectors(vStow, vOrig, fan);
+      mesh.quaternion.slerpQuaternions(stowedQ, qOrig, fan);
+    }
+
+    const axX = new THREE.Vector3(1, 0, 0);
+    const axZ = new THREE.Vector3(0, 0, 1);
+
+    // 1. Base Petal (White Z93 Radiator): slot -0.52 -> bottom (0, -S, 0)
+    placeMorphBlade(basePetalGroup, -0.52, qStowL, new THREE.Vector3(0, -S, 0), axX, 0, new THREE.Vector3(0, 0, 0));
+
+    // 2. West Petal (-X): slot -0.80 -> hinge (-S, -S, 0)
+    placeMorphBlade(westMesh, -0.80, qStowL, new THREE.Vector3(-S, -S, 0), axZ, -fold, new THREE.Vector3(-S, 0, 0));
+
+    // 3. North Petal (-Z): slot -1.08 -> hinge (0, -S, -S)
+    placeMorphBlade(northMesh, -1.08, qStowL, new THREE.Vector3(0, -S, -S), axX, fold, new THREE.Vector3(0, 0, -S));
+
+    // 4. East Petal (+X): slot +0.52 -> hinge (+S, -S, 0)
+    placeMorphBlade(eastMesh, 0.52, qStowR, new THREE.Vector3(S, -S, 0), axZ, fold, new THREE.Vector3(S, 0, 0));
+
+    // 5. South Petal (+Z — Front petal, swings open ~100 deg in Cutaway): slot +0.80 -> hinge (0, -S, +S)
+    placeMorphBlade(southMesh, 0.80, qStowR, new THREE.Vector3(0, -S, S), axX, -(fold + frontCutOpen), new THREE.Vector3(0, 0, S));
+
+    // 6. Top Lid Petal: slot +1.08 -> hinged to outer edge of North wall
+    const northTip = new THREE.Vector3(0, -S + petalSize * Math.sin(fold), -S - petalSize * Math.cos(fold));
+    placeMorphBlade(topLidMesh, 1.08, qStowR, northTip, axX, fold + topFold, new THREE.Vector3(0, 0, -S));
 
     // EPM pulse glow when edges capture!
     const pulse = Math.max(st.epmPulseSide, st.epmPulseCap);
-    epmGlowMats.forEach((m) => {
-      m.opacity = pulse * 0.85;
-    });
+    epmGlowMats.forEach((m) => { m.opacity = pulse * 0.85; });
 
-    // Cutaway / X-Ray & Thermal Heatmap visual modes
-    const heatAlpha = st.manualThermal ? 1.0 : 0.0;
+    // Cutaway & Thermal Heatmap modes
     solarMatList.forEach((m, idx) => {
       if (st.manualThermal) {
-        // Outer solar petals glow warm orange (+72.8 C), base radiator glows cool cyan (+23.7 C)
         m.emissive.setHex(idx === 0 ? 0x0ea5e9 : 0xea580c);
         m.emissiveIntensity = idx === 0 ? 0.55 : 0.72;
       } else {
         m.emissive.setHex(0x000000);
         m.emissiveIntensity = 0;
       }
-      m.transparent = st.cutaway > 0.5 && idx !== 0;
-      m.opacity = st.cutaway > 0.5 && idx !== 0 ? 0.24 : 1.0;
+      // In cutaway, front South petal swings open 100 deg; TopLid & East become translucent so Jetson + Strap are crystal clear!
+      const makeGlass = st.cutaway > 0.5 && (idx === 2 || idx === 5);
+      m.transparent = makeGlass;
+      m.opacity = makeGlass ? 0.24 : 1.0;
     });
-    pcbMatList.forEach((m) => {
-      m.transparent = st.cutaway > 0.5;
-      m.opacity = st.cutaway > 0.5 ? 0.24 : 1.0;
+    pcbMatList.forEach((m, idx) => {
+      const makeGlass = st.cutaway > 0.5 && (idx === 2 || idx === 5);
+      m.transparent = makeGlass;
+      m.opacity = makeGlass ? 0.24 : 1.0;
     });
-    // Lift Graded-Z shield slightly in Cutaway so Jetson Nano & thermal strap are 100% visible
-    gradedZGroup.position.y = 0.42 + st.cutaway * 0.55;
 
-    // Animated Heat-Flow Beads along Copper Thermal Strap (faster when Jetson runs!)
+    gradedZGroup.position.y = 0.36 + st.cutaway * 0.55;
+
     const heatSpeed = st.jetsonPowerW > 0.5 ? 0.55 : 0.15;
     heatBeads.forEach((b) => {
-      b.visible = st.jetsonPowerW > 0.2 || st.manualThermal;
+      b.visible = (st.jetsonPowerW > 0.2 || st.manualThermal) && fan > 0.8;
       const u = (elapsedSec * heatSpeed + b.userData.offset) % 1;
       b.position.copy(b.userData.curve.getPointAt(u));
       b.material.color.setHex(u < 0.5 ? 0xf97316 : 0x38bdf8);
     });
 
-    // TMR LEDs blink green normally, amber during flare Safe Storm Mode
     tmrChips.forEach((led, idx) => {
       const blink = 0.5 + 0.5 * Math.sin(elapsedSec * 6 + idx * 1.4);
       led.material.color.setHex(st.safeStormMode ? 0xf59e0b : 0x22c55e);
       led.scale.setScalar(0.8 + blink * 0.4);
     });
 
-    // Deployable Nitinol Antenna
     antennaRod.scale.y = Math.max(0.05, st.antennaDeploy);
     antennaRod.visible = st.antennaDeploy > 0.05;
 
-    // Solar Flare Particle Storm & Graded-Z Shield Aura
     flareParticles.material.opacity = st.flareActive * 0.88;
     shieldAura.material.opacity = st.flareActive * (0.28 + 0.14 * Math.sin(elapsedSec * 9));
     if (st.flareActive > 0.05) {
@@ -846,7 +787,6 @@ export function buildSpaceMissionScene(scene) {
       flareGeo.attributes.position.needsUpdate = true;
     }
 
-    // Cinematic Camera Choreography (unless user is in free Explore 3D mode)
     if (!exploreMode) {
       const desiredPos = new THREE.Vector3();
       const desiredTarget = new THREE.Vector3();
@@ -863,14 +803,12 @@ export function buildSpaceMissionScene(scene) {
         desiredTarget.copy(satRoot.position);
       } else if (st.time < 48.0) {
         const sweep = (st.time - 32.0) * 0.14;
-        desiredPos.set(Math.sin(sweep) * 5.2 + 3.2, 2.8, Math.cos(sweep) * 5.2 + 1.5);
+        desiredPos.set(Math.sin(sweep) * 5.6 + 3.0, 3.2, Math.cos(sweep) * 5.6 + 1.8);
         desiredTarget.set(0, 0, 0);
       } else if (st.time < 60.0) {
-        // Close-up on Jetson Nano, Copper Thermal Strap & Graded-Z Shield!
-        desiredPos.set(2.35, 1.85, 2.85);
-        desiredTarget.set(0, -0.08, 0);
+        desiredPos.set(2.35, 1.85, 3.05);
+        desiredTarget.set(0, -0.05, 0);
       } else {
-        // Wide orbital shot for Solar Flare & Storm Survival
         desiredPos.set(4.5, 2.5, 5.4);
         desiredTarget.set(0, 0, 0);
       }
