@@ -1,0 +1,75 @@
+{
+  "mission": "TESSERACT-2U (ISRO PSLV-XL / POEM 550 km SSO)",
+  "orbital_mechanics": {
+    "altitude_km": 550.0,
+    "inclination_deg": 97.6,
+    "orbital_velocity_kms": 7.589,
+    "orbital_period_min": 95.5,
+    "sunlit_min": 59.95,
+    "eclipse_min": 35.55,
+    "eclipse_fraction_pct": 37.2,
+    "b_dot_torque_uNm": 3.84,
+    "detumble_time_min": 6.7
+  },
+  "origami_epm_dynamics": {
+    "blade_mass_g": 115.0,
+    "hinge_inertia_kgm2": 0.000383,
+    "epm_capture_enter_s": 0.28,
+    "origami_settle_s": 0.83,
+    "epm_hold_force_N": 8.34,
+    "pogo_pushback_N": 1.18,
+    "latch_safety_factor": 7.07
+  },
+  "thermal_sunlit_duty_cycled": {
+    "in_sunlight": true,
+    "jetson_avg_power_w": 2.4,
+    "heater_power_w": 0.0,
+    "solar_blade_temp_c": 72.8,
+    "jetson_core_temp_c": 28.6,
+    "jetson_peak_burst_temp_c": 32.8,
+    "z93_radiator_temp_c": 23.7,
+    "naive_uncooled_fr4_temp_c": 154.6,
+    "pcm_buffer_kj": 14.82,
+    "battery_safe_window_c": "0.0 to 45.0"
+  },
+  "thermal_eclipse_survival": {
+    "in_sunlight": false,
+    "jetson_avg_power_w": 0.6,
+    "heater_power_w": 2.2,
+    "solar_blade_temp_c": -45.7,
+    "jetson_core_temp_c": 7.6,
+    "jetson_peak_burst_temp_c": 11.8,
+    "z93_radiator_temp_c": 3.9,
+    "naive_uncooled_fr4_temp_c": 134.8,
+    "pcm_buffer_kj": 14.82,
+    "battery_safe_window_c": "0.0 to 45.0"
+  },
+  "thermal_solar_flare_safe_mode": {
+    "in_sunlight": true,
+    "jetson_avg_power_w": 0.0,
+    "heater_power_w": 1.2,
+    "solar_blade_temp_c": 69.6,
+    "jetson_core_temp_c": 6.8,
+    "jetson_peak_burst_temp_c": 11.0,
+    "z93_radiator_temp_c": 3.4,
+    "naive_uncooled_fr4_temp_c": 134.3,
+    "pcm_buffer_kj": 14.82,
+    "battery_safe_window_c": "0.0 to 45.0"
+  },
+  "radiation_and_solar_flare": {
+    "shield_stack": "2.0mm Al 6061-T6 + 0.5mm Tantalum + 0.5mm HDPE",
+    "total_areal_density_g_cm2": 1.422,
+    "unshielded_1yr_tid_krad": 18.5,
+    "graded_z_1yr_tid_krad": 6.95,
+    "tid_design_margin_x": 2.59,
+    "sel_trip_time_us": 8.5,
+    "tmr_1yr_reliability_pct": 98.96
+  },
+  "structural_gevs_pslv": {
+    "pcb_thickness_mm": 1.6,
+    "first_natural_freq_hz": 99.0,
+    "pslv_min_freq_req_hz": 90.0,
+    "freq_margin_hz": 9.0,
+    "miles_3sigma_response_g": 23.7
+  }
+}

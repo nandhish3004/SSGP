@@ -1,0 +1,15 @@
+{
+  "name": "tesseract-2u-ssgp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TESSERACT-2U Space-Grade Modular CubeSat — Real-Physics ISRO PSLV Launch & 3D Origami Assembly Demo",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --minify --format=iife --outfile=dist/bundle.js && python scripts/inline_html.py"
+  },
+  "dependencies": {
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.2"
+  }
+}

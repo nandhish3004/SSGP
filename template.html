@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>TESSERACT-2U · ISRO PSLV-XL Space-Grade 3D Physics Mission Demo</title>
+    <style>
+      :root {
+        --primary: #0b3c5d;
+        --primary-dark: #062136;
+        --accent: #f59e0b;
+        --cyan: #38bdf8;
+        --ink: #0f172a;
+        font-family: Inter, Segoe UI, Roboto, system-ui, -apple-system, sans-serif;
+      }
+      * { box-sizing: border-box; }
+      html, body {
+        height: 100%; margin: 0; overflow: hidden;
+        background: #020611; color: #f8fafc;
+      }
+      #stage { position: fixed; inset: 0; }
+      #gl { display: block; width: 100%; height: 100%; }
+      #hotspots { position: fixed; inset: 0; pointer-events: none; z-index: 4; }
+      .hotspot {
+        position: absolute; pointer-events: auto; cursor: pointer;
+        display: flex; flex-direction: column; align-items: center; gap: 4px;
+        transform: translate(-50%, -100%);
+      }
+      .hotspot i {
+        width: 13px; height: 13px; border-radius: 50%;
+        background: #f59e0b; border: 2px solid #fff;
+        animation: ping 1.6s infinite;
+      }
+      .hotspot b {
+        background: rgba(255,255,255,0.94); color: var(--primary-dark);
+        padding: 4px 10px; border-radius: 999px; font-size: 11.5px;
+        white-space: nowrap; box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+      }
+      .hotspot:hover b { background: var(--primary); color: #fff; }
+      @keyframes ping {
+        0% { box-shadow: 0 0 0 0 rgba(245,158,11,0.75); }
+        100% { box-shadow: 0 0 0 14px rgba(245,158,11,0); }
+      }
+      .ui { position: fixed; left: 0; right: 0; z-index: 6; }
+      #topbar {
+        top: 0; display: flex; justify-content: space-between; align-items: center;
+        padding: 12px 18px;
+        background: linear-gradient(rgba(2,6,17,0.85), rgba(2,6,17,0));
+        gap: 10px; flex-wrap: wrap;
+      }
+      .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 16px; }
+      .badge {
+        background: var(--accent); color: #0f172a; border-radius: 8px;
+        padding: 4px 9px; font-size: 12px; font-weight: 900;
+      }
+      .brand em { font-style: normal; color: #7dd3fc; font-size: 12.5px; font-weight: 600; }
+      .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+      .chipbtn {
+        border: 0; border-radius: 999px; padding: 8px 13px; cursor: pointer;
+        font: inherit; font-size: 12.5px; font-weight: 700;
+        background: rgba(255,255,255,0.92); color: var(--primary-dark);
+        box-shadow: 0 4px 14px rgba(0,0,0,0.38); transition: transform 0.15s, background 0.15s;
+      }
+      .chipbtn:hover { background: #fff; transform: translateY(-1px); }
+      .chipbtn.on { background: var(--cyan); color: #041322; }
+      .chipbtn.accent { background: var(--accent); color: #0f172a; }
+      .chipbtn.rec { color: #b91c1c; }
+      #telemetry {
+        position: fixed; left: 16px; top: 66px; z-index: 5; width: 325px;
+        background: rgba(6, 20, 38, 0.78); backdrop-filter: blur(8px);
+        border: 1px solid rgba(56, 189, 248, 0.32); border-radius: 14px;
+        padding: 10px 12px; font-size: 11.5px; pointer-events: none;
+      }
+      .tel-head {
+        display: flex; justify-content: space-between; align-items: center;
+        border-bottom: 1px solid rgba(255,255,255,0.12); padding-bottom: 6px; margin-bottom: 7px;
+        font-weight: 800; letter-spacing: 0.03em; color: #bae6fd;
+      }
+      .tel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+      .tel-grid small { display: block; font-size: 9.5px; color: #94a3b8; font-weight: 700; }
+      .tel-grid b { font-size: 12px; color: #f8fafc; font-variant-numeric: tabular-nums; }
+      .ok { color: #4ade80 !important; }
+      .warn { color: #fbbf24 !important; }
+      .bad { color: #f87171 !important; }
+      .info { color: #38bdf8 !important; }
+      #infoToast {
+        position: fixed; right: 18px; top: 70px; z-index: 8; max-width: 320px;
+        background: rgba(15, 23, 42, 0.94); border: 1px solid #38bdf8;
+        border-radius: 14px; padding: 12px 14px; box-shadow: 0 14px 36px rgba(0,0,0,0.6);
+      }
+      #infoToast strong { color: #fde047; font-size: 13px; display: block; margin-bottom: 4px; }
+      #infoToast p { margin: 0; font-size: 12px; line-height: 1.45; color: #e2e8f0; }
+      #bottombar {
+        bottom: 0; display: flex; align-items: center; gap: 14px;
+        padding: 14px 18px 18px;
+        background: linear-gradient(rgba(2,6,17,0), rgba(2,6,17,0.88));
+      }
+      .play {
+        width: 44px; height: 44px; border-radius: 50%; flex: none; cursor: pointer;
+        border: 2px solid rgba(255,255,255,0.28); background: var(--primary); color: #fff;
+        font-size: 16px;
+      }
+      #chapters { flex: 1; display: flex; gap: 6px; min-width: 0; }
+      .chap { flex: 1; cursor: pointer; min-width: 0; padding-top: 18px; position: relative; }
+      .chap span {
+        position: absolute; top: 0; left: 0; right: 0; font-size: 11px; font-weight: 700;
+        color: #fff; opacity: 0.78; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .chap.active span { opacity: 1; color: #fde047; }
+      .chap .bar { height: 6px; border-radius: 3px; background: rgba(255,255,255,0.28); overflow: hidden; }
+      .chap .fill { height: 100%; width: 0%; background: #fbbf24; }
+      #time { min-width: 82px; text-align: right; font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+      #hint {
+        position: fixed; top: 68px; left: 50%; transform: translateX(-50%); z-index: 7;
+        background: rgba(255,255,255,0.95); color: var(--primary-dark);
+        padding: 7px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+      }
+      #recBadge {
+        position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 9;
+        background: #b91c1c; color: #fff; padding: 7px 14px; border-radius: 999px;
+        font-size: 12.5px; font-weight: 800; display: flex; align-items: center; gap: 8px;
+      }
+      #recBadge i { width: 9px; height: 9px; border-radius: 50%; background: #fff; }
+      #start {
+        position: fixed; inset: 0; z-index: 12; display: flex; justify-content: center; align-items: center;
+        background: radial-gradient(rgba(7,30,50,0.6), rgba(2,6,17,0.88));
+        backdrop-filter: blur(5px); transition: opacity 0.45s;
+      }
+      #start.gone { opacity: 0; pointer-events: none; }
+      #start .card {
+        background: rgba(255,255,255,0.97); color: var(--ink); max-width: 540px; margin: 16px;
+        border-radius: 26px; padding: 26px 30px; text-align: center;
+        box-shadow: 0 30px 80px rgba(0,0,0,0.65);
+      }
+      #start h1 { margin: 6px 0 8px; font-size: 25px; color: var(--primary); }
+      #start p { margin: 0 0 18px; font-size: 13.8px; line-height: 1.55; color: #475569; }
+      .row { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+      .primary {
+        border: 0; border-radius: 14px; padding: 12px 24px; cursor: pointer;
+        background: var(--primary); color: #fff; font: inherit; font-size: 15px; font-weight: 800;
+      }
+      .ghost {
+        border: 2px solid var(--primary); border-radius: 14px; padding: 10px 20px; cursor: pointer;
+        background: #fff; color: var(--primary); font: inherit; font-size: 14.5px; font-weight: 800;
+      }
+      .hidden { display: none !important; }
+      @media (max-width: 720px) {
+        #telemetry { display: none; }
+        .chap span, .brand em, .chipbtn span { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage">
+      <canvas id="gl"></canvas>
+      <div id="hotspots"></div>
+    </div>
+
+    <header id="topbar" class="ui">
+      <div class="brand">
+        <span class="badge">TESSERACT-2U</span>
+        <span>ISRO PSLV-XL / POEM-4 Mission</span>
+        <em>550 km SSO · Space-Grade Physics</em>
+      </div>
+      <div class="actions">
+        <button id="btnCutaway" class="chipbtn">⚡ <span>Cutaway / Jetson</span></button>
+        <button id="btnThermal" class="chipbtn">🌡 <span>Thermal Map</span></button>
+        <button id="btnFlare" class="chipbtn accent">☀ <span>Solar Flare Test</span></button>
+        <button id="btnExplore" class="chipbtn">⟲ <span>Explore 3D</span></button>
+        <button id="btnRecord" class="chipbtn rec">● <span>Record Video</span></button>
+      </div>
+    </header>
+
+    <div id="telemetry"></div>
+    <div id="infoToast" class="hidden"></div>
+    <div id="hint" class="hidden">Drag to orbit · Scroll to zoom · Click hotspots to inspect · Press ▶ to resume</div>
+    <div id="recBadge" class="hidden"><i></i> REC <span id="recTime">0:00</span></div>
+
+    <footer id="bottombar" class="ui">
+      <button id="btnPlay" class="play" aria-label="Play / pause">▶</button>
+      <div id="chapters"></div>
+      <span id="time">0:00 / 1:12</span>
+    </footer>
+
+    <div id="start">
+      <div class="card">
+        <div class="badge" style="display:inline-block;margin-bottom:8px;">TNSCST · ISRO POEM-4 MISSION SIM</div>
+        <h1>TESSERACT-2U · 3D Space Physics Film</h1>
+        <p>
+          Real-physics mission sequence: <b>SDSC SHAR PSLV-XL Launch</b> →
+          <b>Fairing &amp; PS4 Separation</b> → <b>550 km SSO POEM Ejection &amp; B-Dot Detumble</b> →
+          <b>Deterministic Kapton Origami &amp; 45° EPM Lock</b> →
+          <b>Surface-Mounted Jetson Nano Cu-Strap / Z93 Cooling</b> →
+          <b>Graded-Z &amp; 8.5 µs SEL Solar Flare Survival</b>.
+        </p>
+        <div class="row">
+          <button id="btnStart" class="primary">▶ Play ISRO Mission</button>
+          <button id="btnStartExplore" class="ghost">Inspect Jetson &amp; Core 3D</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- INLINE_BUNDLE -->
+  </body>
+</html>
