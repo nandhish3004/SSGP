@@ -1,4 +1,9 @@
 import * as THREE from 'three';
+import earthAtmosDataUrl from '../assets/earth/earth_atmos_2048.jpg';
+import earthNormalDataUrl from '../assets/earth/earth_normal_2048.jpg';
+import earthSpecDataUrl from '../assets/earth/earth_specular_2048.jpg';
+import earthCloudsDataUrl from '../assets/earth/earth_clouds_1024.png';
+import earthLightsDataUrl from '../assets/earth/earth_lights_2048.png';
 
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
@@ -7,323 +12,282 @@ function makeCanvas(w, h) {
   return c;
 }
 
-/**
- * Procedural high-res Earth texture (with recognizable India / Sriharikota, Africa,
- * Eurasia, Americas, ocean bathymetry & specular mask).
- */
-export function createEarthTextures() {
-  const w = 1024, h = 512;
-  const diff = makeCanvas(w, h);
-  const ctx = diff.getContext('2d');
+const loader = new THREE.TextureLoader();
 
-  // Deep ocean gradient
-  const ocean = ctx.createLinearGradient(0, 0, 0, h);
-  ocean.addColorStop(0.0, '#102a45');
-  ocean.addColorStop(0.15, '#09345e');
-  ocean.addColorStop(0.5, '#072a4f');
-  ocean.addColorStop(0.85, '#0a335c');
-  ocean.addColorStop(1.0, '#102a45');
-  ctx.fillStyle = ocean;
-  ctx.fillRect(0, 0, w, h);
-
-  // Specular mask (ocean=bright, land=dark)
-  const spec = makeCanvas(w, h);
-  const sctx = spec.getContext('2d');
-  sctx.fillStyle = '#c8c8c8';
-  sctx.fillRect(0, 0, w, h);
-
-  // Helper to paint stylized continent blobs
-  function paintLand(points, fill, stroke = '#7c8a62') {
-    const draw = (c, color, isSpec) => {
-      c.beginPath();
-      points.forEach(([lon, lat], idx) => {
-        const x = ((lon + 180) / 360) * w;
-        const y = ((90 - lat) / 180) * h;
-        if (idx === 0) c.moveTo(x, y);
-        else c.lineTo(x, y);
-      });
-      c.closePath();
-      c.fillStyle = isSpec ? '#181818' : color;
-      c.fill();
-      if (!isSpec) {
-        c.lineWidth = 2;
-        c.strokeStyle = stroke;
-        c.stroke();
-      }
-    };
-    draw(ctx, fill, false);
-    draw(sctx, fill, true);
-  }
-
-  // India & South Asia (detailed so Sriharikota SHAR at ~80.2E, 13.7N is recognizable)
-  paintLand([
-    [66, 24], [70, 34], [77, 36], [85, 29], [92, 27], [97, 22], [96, 15], [101, 6],
-    [98, 12], [92, 21], [88, 22], [84, 19], [80.4, 14.5], [80.2, 13.2], [79.8, 10],
-    [77.5, 8.1], [75, 11], [73, 18], [70, 21], [68, 23]
-  ], '#4d6f44', '#a89f6d');
-  // Sri Lanka
-  paintLand([[80, 9.6], [81.8, 7.6], [80.5, 6.0], [79.7, 7.5]], '#4a6b42');
-  // Eurasia
-  paintLand([
-    [-9, 36], [-9, 44], [2, 51], [10, 58], [28, 70], [65, 72], [115, 73], [168, 66],
-    [155, 52], [135, 42], [122, 31], [109, 20], [97, 22], [88, 28], [75, 36],
-    [60, 26], [48, 29], [36, 32], [28, 41], [15, 44], [4, 42]
-  ], '#576f48', '#8d855c');
-  // Arabian Peninsula & Africa
-  paintLand([
-    [35, 30], [45, 29], [58, 23], [52, 13], [43, 12], [35, 20]
-  ], '#a48f60', '#c2ae7d');
-  paintLand([
-    [-16, 16], [-12, 34], [10, 37], [32, 31], [43, 12], [51, 11], [40, -10],
-    [34, -26], [20, -35], [13, -18], [9, 4], [-5, 5], [-16, 12]
-  ], '#6f7344', '#b89f68');
-  // Australia
-  paintLand([
-    [114, -22], [130, -12], [143, -12], [153, -27], [148, -38], [132, -33], [115, -34]
-  ], '#9c7849', '#c29963');
-  // North America
-  paintLand([
-    [-166, 65], [-130, 70], [-82, 65], [-55, 50], [-78, 30], [-95, 28],
-    [-105, 19], [-85, 9], [-83, 14], [-108, 24], [-125, 45], [-145, 60]
-  ], '#566d47', '#8b835b');
-  // South America
-  paintLand([
-    [-80, 10], [-62, 10], [-35, -6], [-40, -22], [-58, -38], [-69, -54], [-75, -42], [-72, -18]
-  ], '#476e3f', '#7d7a4f');
-  // Polar Ice Caps
-  ctx.fillStyle = '#d9e7f5';
-  ctx.fillRect(0, 0, w, 24);
-  ctx.fillRect(0, h - 28, w, 28);
-
-  // Subtle terrain noise
-  for (let i = 0; i < 4500; i++) {
-    const x = Math.random() * w;
-    const y = Math.random() * h;
-    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.045)';
-    ctx.fillRect(x, y, 3, 2);
-  }
-
-  // Cloud layer
-  const clouds = makeCanvas(w, h);
-  const cctx = clouds.getContext('2d');
-  cctx.clearRect(0, 0, w, h);
-  for (let i = 0; i < 320; i++) {
-    const cx = Math.random() * w;
-    const cy = 40 + Math.random() * (h - 80);
-    const rx = 18 + Math.random() * 65;
-    const ry = 6 + Math.random() * 18;
-    const g = cctx.createRadialGradient(cx, cy, 1, cx, cy, rx);
-    g.addColorStop(0, 'rgba(255,255,255,0.48)');
-    g.addColorStop(1, 'rgba(255,255,255,0)');
-    cctx.fillStyle = g;
-    cctx.beginPath();
-    cctx.ellipse(cx, cy, rx, ry, (Math.random() - 0.5) * 0.6, 0, Math.PI * 2);
-    cctx.fill();
-  }
-
-  const map = new THREE.CanvasTexture(diff);
-  map.colorSpace = THREE.SRGBColorSpace;
-  const specMap = new THREE.CanvasTexture(spec);
-  const cloudMap = new THREE.CanvasTexture(clouds);
-  return { map, specMap, cloudMap };
-}
-
-/**
- * Monocrystalline Silicon Solar Cell Texture with silver busbars & chamfered cell grids.
- */
-export function createSolarTexture() {
-  const c = makeCanvas(512, 512);
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = '#081a38';
-  ctx.fillRect(0, 0, 512, 512);
-
-  // Gold FR4 border frame
-  ctx.strokeStyle = '#d4af37';
-  ctx.lineWidth = 14;
-  ctx.strokeRect(7, 7, 498, 498);
-
-  // 2x4 monocrystalline cells
-  const cols = 2, rows = 4;
-  const pad = 22;
-  const cw = (512 - pad * 2) / cols;
-  const ch = (512 - pad * 2) / rows;
-  for (let r = 0; r < rows; r++) {
-    for (let col = 0; col < cols; col++) {
-      const x = pad + col * cw + 4;
-      const y = pad + r * ch + 4;
-      const w = cw - 8;
-      const h = ch - 8;
-      const grad = ctx.createLinearGradient(x, y, x + w, y + h);
-      grad.addColorStop(0, '#0d2c63');
-      grad.addColorStop(0.5, '#123e87');
-      grad.addColorStop(1, '#09214d');
-      ctx.fillStyle = grad;
-      ctx.fillRect(x, y, w, h);
-
-      // Fine silver grid fingers
-      ctx.strokeStyle = 'rgba(205, 224, 255, 0.35)';
-      ctx.lineWidth = 1;
-      for (let fy = y + 8; fy < y + h; fy += 9) {
-        ctx.beginPath();
-        ctx.moveTo(x + 2, fy);
-        ctx.lineTo(x + w - 2, fy);
-        ctx.stroke();
-      }
-      // Dual vertical silver busbars
-      ctx.fillStyle = '#cbd5e1';
-      ctx.fillRect(x + w * 0.28, y + 2, 3, h - 4);
-      ctx.fillRect(x + w * 0.72, y + 2, 3, h - 4);
-    }
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
+function loadDataTexture(dataUrl, srgb = false, maxAniso = 8) {
+  const tex = loader.load(dataUrl);
+  if (srgb) tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAniso;
   return tex;
 }
 
 /**
- * Inner High-Tg FR4 PCB texture with copper traces, thermal vias, and silkscreen.
+ * Real NASA Blue Marble + Normal Relief + Ocean Specular + Cloud Layer + Black Marble Night Lights.
+ * Inlined via esbuild dataurl for zero-CORS offline file:// execution.
  */
-export function createPcbTexture(label = 'TESSERACT-2U HIGH-TG FR4') {
-  const c = makeCanvas(512, 512);
+export function createEarthTextures() {
+  return {
+    map: loadDataTexture(earthAtmosDataUrl, true, 16),
+    normalMap: loadDataTexture(earthNormalDataUrl, false, 8),
+    specMap: loadDataTexture(earthSpecDataUrl, false, 8),
+    cloudMap: loadDataTexture(earthCloudsDataUrl, true, 8),
+    nightMap: loadDataTexture(earthLightsDataUrl, true, 8),
+  };
+}
+
+/**
+ * 1024x1024 High-Detail Aerospace Solar Panel + PBR Roughness Map:
+ * 70x70 mm Monocrystalline silicon cells with chamfered corners, silver grid fingers,
+ * copper tabbing ribbons, ENIG gold perimeter & recessed GY-302 BH1750 optical sensor window.
+ */
+export function createSolarTexture(includeBh1750 = true) {
+  const c = makeCanvas(1024, 1024);
   const ctx = c.getContext('2d');
-  ctx.fillStyle = '#0c4a2e';
-  ctx.fillRect(0, 0, 512, 512);
 
-  // Gold ENIG edge ring & pads
-  ctx.strokeStyle = '#eab308';
-  ctx.lineWidth = 10;
-  ctx.strokeRect(10, 10, 492, 492);
+  // Matte black carbon/FR4 outer bezel with subtle woven texture
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(0, 0, 1024, 1024);
+  ctx.fillStyle = 'rgba(255,255,255,0.03)';
+  for (let y = 0; y < 1024; y += 8) {
+    for (let x = (y % 16 === 0 ? 0 : 4); x < 1024; x += 8) {
+      ctx.fillRect(x, y, 4, 4);
+    }
+  }
 
-  // Copper bus traces under solder mask
-  ctx.strokeStyle = '#15803d';
-  ctx.lineWidth = 4;
-  for (let i = 0; i < 14; i++) {
-    const y = 48 + i * 30;
+  // Brushed ENIG Gold 45-deg bevel perimeter + corner fiducial solder pads
+  ctx.strokeStyle = '#d4af37';
+  ctx.lineWidth = 24;
+  ctx.strokeRect(12, 12, 1000, 1000);
+  for (const [fx, fy] of [[42, 42], [982, 42], [42, 982], [982, 982]]) {
+    ctx.fillStyle = '#eab308';
     ctx.beginPath();
-    ctx.moveTo(30, y);
-    ctx.lineTo(180 + (i % 3) * 40, y);
-    ctx.lineTo(220 + (i % 3) * 40, y + 22);
-    ctx.lineTo(480, y + 22);
+    ctx.arc(fx, fy, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.arc(fx, fy, 5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Centered 70x70 mm solar module encapsulation bed
+  const inset = 136;
+  const pan = 1024 - inset * 2;
+  ctx.fillStyle = '#050d1e';
+  ctx.fillRect(inset - 12, inset - 12, pan + 24, pan + 24);
+  ctx.strokeStyle = '#64748b';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(inset - 12, inset - 12, pan + 24, pan + 24);
+
+  const cols = 3, rows = 4;
+  const cw = pan / cols;
+  const ch = pan / rows;
+  for (let r = 0; r < rows; r++) {
+    for (let col = 0; col < cols; col++) {
+      const x = inset + col * cw + 6;
+      const y = inset + r * ch + 6;
+      const w = cw - 12;
+      const h = ch - 12;
+      const chm = 14; // Octagonal monocrystalline silicon wafer chamfer!
+
+      const grad = ctx.createLinearGradient(x, y, x + w, y + h);
+      grad.addColorStop(0, '#071d49');
+      grad.addColorStop(0.5, '#0f398a');
+      grad.addColorStop(1, '#06173a');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(x + chm, y);
+      ctx.lineTo(x + w - chm, y);
+      ctx.lineTo(x + w, y + chm);
+      ctx.lineTo(x + w, y + h - chm);
+      ctx.lineTo(x + w - chm, y + h);
+      ctx.lineTo(x + chm, y + h);
+      ctx.lineTo(x, y + h - chm);
+      ctx.lineTo(x, y + chm);
+      ctx.closePath();
+      ctx.fill();
+
+      // Ultra-fine silver current-collecting fingers
+      ctx.strokeStyle = 'rgba(215, 232, 255, 0.34)';
+      ctx.lineWidth = 1.4;
+      for (let fy = y + 10; fy < y + h - 4; fy += 11) {
+        ctx.beginPath();
+        ctx.moveTo(x + 4, fy);
+        ctx.lineTo(x + w - 4, fy);
+        ctx.stroke();
+      }
+      // Dual metallic busbars + solder tabs
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(x + w * 0.28, y + 2, 4.5, h - 4);
+      ctx.fillRect(x + w * 0.72, y + 2, 4.5, h - 4);
+    }
+  }
+
+  // Glossy specular glass reflection band across epoxy cells
+  const sheen = ctx.createLinearGradient(inset, inset, inset + pan, inset + pan);
+  sheen.addColorStop(0.0, 'rgba(255,255,255,0.0)');
+  sheen.addColorStop(0.45, 'rgba(255,255,255,0.08)');
+  sheen.addColorStop(0.5, 'rgba(255,255,255,0.02)');
+  sheen.addColorStop(1.0, 'rgba(255,255,255,0.0)');
+  ctx.fillStyle = sheen;
+  ctx.fillRect(inset, inset, pan, pan);
+
+  if (includeBh1750) {
+    ctx.fillStyle = '#020617';
+    ctx.fillRect(844, 48, 108, 68);
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(844, 48, 108, 68);
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.arc(898, 82, 14, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+export function createNadirApertureTexture() {
+  const c = makeCanvas(1024, 1024);
+  const ctx = c.getContext('2d');
+  // Brushed anodized aluminum + white thermal control rim
+  const bg = ctx.createLinearGradient(0, 0, 1024, 1024);
+  bg.addColorStop(0, '#e2e8f0');
+  bg.addColorStop(0.5, '#cbd5e1');
+  bg.addColorStop(1, '#e2e8f0');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 1024, 1024);
+
+  ctx.strokeStyle = '#d4af37';
+  ctx.lineWidth = 26;
+  ctx.strokeRect(13, 13, 998, 998);
+
+  // Matte-black CNC optical baffle recessed plate
+  ctx.fillStyle = '#090f1d';
+  ctx.fillRect(116, 110, 792, 660);
+  ctx.strokeStyle = '#475569';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(116, 110, 792, 660);
+
+  // Micro-hex screws around baffle plate
+  for (const [sx, sy] of [[146, 140], [878, 140], [146, 740], [878, 740]]) {
+    ctx.fillStyle = '#94a3b8';
+    ctx.beginPath(); ctx.arc(sx, sy, 14, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath(); ctx.arc(sx, sy, 6, 0, Math.PI * 2); ctx.fill();
+  }
+
+  const drawLens = (cx, cy, label, rimCol) => {
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath(); ctx.arc(cx, cy, 120, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = rimCol; ctx.lineWidth = 7; ctx.stroke();
+
+    const g = ctx.createRadialGradient(cx - 24, cy - 24, 8, cx, cy, 86);
+    g.addColorStop(0, '#7dd3fc');
+    g.addColorStop(0.35, '#0c4a6e');
+    g.addColorStop(1, '#020617');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(cx, cy, 84, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = 'bold 20px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(label, cx, cy + 150);
+  };
+  drawLens(324, 240, 'RGB', '#38bdf8');
+  drawLens(700, 240, 'NIR', '#f43f5e');
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+export function createPcbTexture(label = 'TESSERACT-3X HIGH-TG FR4') {
+  const c = makeCanvas(1024, 1024);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#093e26';
+  ctx.fillRect(0, 0, 1024, 1024);
+
+  ctx.strokeStyle = '#eab308';
+  ctx.lineWidth = 18;
+  ctx.strokeRect(18, 18, 988, 988);
+
+  // Dense multi-layer copper traces under translucent green solder mask
+  ctx.strokeStyle = '#15803d';
+  ctx.lineWidth = 6;
+  for (let i = 0; i < 24; i++) {
+    const y = 96 + i * 34;
+    ctx.beginPath();
+    ctx.moveTo(54, y);
+    ctx.lineTo(310 + (i % 4) * 58, y);
+    ctx.lineTo(360 + (i % 4) * 58, y + 28);
+    ctx.lineTo(970, y + 28);
     ctx.stroke();
   }
 
-  // Gold thermal via grid in center
+  // ENIG Gold thermal via stitching array
   ctx.fillStyle = '#facc15';
-  for (let vx = 190; vx <= 322; vx += 18) {
-    for (let vy = 190; vy <= 322; vy += 18) {
+  for (let vx = 380; vx <= 644; vx += 26) {
+    for (let vy = 380; vy <= 644; vy += 26) {
       ctx.beginPath();
-      ctx.arc(vx, vy, 3.2, 0, Math.PI * 2);
+      ctx.arc(vx, vy, 5, 0, Math.PI * 2);
       ctx.fill();
     }
   }
 
-  // Silkscreen markings
-  ctx.fillStyle = '#ecfdf5';
-  ctx.font = 'bold 20px monospace';
-  ctx.fillText(label, 36, 52);
-  ctx.font = '14px monospace';
-  ctx.fillStyle = '#a7f3d0';
-  ctx.fillText('LTC4412 OR-ING | CAN BUS | 2oz Cu', 36, 472);
-
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
   return tex;
 }
 
-/**
- * NVIDIA Jetson Nano / Orin Nano SOM anodized cold-plate & PCB detail texture.
- */
 export function createJetsonTexture() {
-  const c = makeCanvas(512, 340);
+  const c = makeCanvas(1024, 680);
   const ctx = c.getContext('2d');
-  // Carrier PCB border
-  ctx.fillStyle = '#111827';
-  ctx.fillRect(0, 0, 512, 340);
+  ctx.fillStyle = '#0b111c';
+  ctx.fillRect(0, 0, 1024, 680);
 
-  // Brushed dark aluminum cold-plate / heat spreader
-  const g = ctx.createLinearGradient(0, 0, 512, 340);
-  g.addColorStop(0, '#1f2937');
-  g.addColorStop(0.5, '#374151');
-  g.addColorStop(1, '#111827');
+  const g = ctx.createLinearGradient(0, 0, 1024, 680);
+  g.addColorStop(0, '#1e293b');
+  g.addColorStop(0.5, '#334155');
+  g.addColorStop(1, '#0f172a');
   ctx.fillStyle = g;
-  ctx.fillRect(22, 18, 468, 282);
+  ctx.fillRect(42, 34, 940, 560);
 
-  // CNC thermal spreader ribs
-  ctx.fillStyle = '#0f172a';
-  for (let x = 44; x < 460; x += 22) {
-    ctx.fillRect(x, 32, 9, 252);
+  ctx.fillStyle = '#090e17';
+  for (let x = 84; x < 920; x += 40) {
+    ctx.fillRect(x, 58, 16, 504);
   }
 
-  // Central laser label
   ctx.fillStyle = '#1e293b';
-  ctx.fillRect(110, 118, 292, 86);
+  ctx.fillRect(160, 218, 704, 188);
   ctx.strokeStyle = '#38bdf8';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(110, 118, 292, 86);
+  ctx.lineWidth = 4;
+  ctx.strokeRect(160, 218, 704, 188);
   ctx.fillStyle = '#f8fafc';
-  ctx.font = 'bold 24px sans-serif';
+  ctx.font = 'bold 38px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('JETSON NANO SOM', 256, 155);
-  ctx.fillStyle = '#76b900';
-  ctx.font = 'bold 16px monospace';
-  ctx.fillText('CU COLD-PLATE + PCM + GRADED-Z', 256, 184);
+  ctx.fillText('ORIN NANO 8GB', 512, 326);
 
-  // 260-pin SO-DIMM gold edge fingers at bottom
+  // 260-pin SO-DIMM ENIG gold fingers
   ctx.fillStyle = '#facc15';
-  for (let x = 28; x < 484; x += 7) {
-    ctx.fillRect(x, 308, 4, 28);
+  for (let x = 56; x < 968; x += 13) {
+    ctx.fillRect(x, 616, 8, 54);
   }
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
   return tex;
 }
 
-/**
- * Space-Grade White Z93 / Silvered FEP Cooling Radiator Face Texture (6th Face — NO Solar Cells).
- */
 export function createRadiatorTexture() {
-  const c = makeCanvas(512, 512);
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = '#f1f5f9';
-  ctx.fillRect(0, 0, 512, 512);
-
-  // Anodized Al 6061-T6 chamfer frame
-  ctx.strokeStyle = '#94a3b8';
-  ctx.lineWidth = 18;
-  ctx.strokeRect(9, 9, 494, 494);
-
-  // Subtle thermal radiator grooves / OSR tiles
-  for (let y = 44; y < 468; y += 36) {
-    ctx.fillStyle = y % 72 === 44 ? '#e2e8f0' : '#f8fafc';
-    ctx.fillRect(36, y, 440, 26);
-    ctx.strokeStyle = '#cbd5e1';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(36, y, 440, 26);
-  }
-
-  // Clear engineering label
-  ctx.fillStyle = '#0f172a';
-  ctx.fillRect(74, 206, 364, 96);
-  ctx.strokeStyle = '#38bdf8';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(74, 206, 364, 96);
-  ctx.fillStyle = '#38bdf8';
-  ctx.font = 'bold 24px monospace';
-  ctx.textAlign = 'center';
-  ctx.fillText('COOLING SURFACE (6TH FACE)', 256, 244);
-  ctx.fillStyle = '#f8fafc';
-  ctx.font = 'bold 17px monospace';
-  ctx.fillText('WHITE Z93 RADIATOR · ZERO SOLAR', 256, 278);
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+  return createNadirApertureTexture();
 }
 
-/**
- * Radial soft glow sprite texture for stars, Sun corona, engine plume & EPM pulses.
- */
 export function createGlowSprite(innerColor = '#ffffff', midColor = 'rgba(255,200,120,0.45)') {
   const c = makeCanvas(256, 256);
   const ctx = c.getContext('2d');
@@ -335,5 +299,230 @@ export function createGlowSprite(innerColor = '#ffffff', midColor = 'rgba(255,20
   ctx.fillRect(0, 0, 256, 256);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function createPslvHullTexture(stage = 'PS1') {
+  const c = makeCanvas(1024, 1024);
+  const ctx = c.getContext('2d');
+
+  if (stage === 'PS2') {
+    // PS2 Vikas hypergolic stage: matte thermal-black / dark titanium hull with white telemetry band & ISRO orange stripe
+    ctx.fillStyle = '#18202c';
+    ctx.fillRect(0, 0, 1024, 1024);
+
+    // Metallic longitudinal panel shading & milled tank seams
+    for (let x = 0; x < 1024; x += 64) {
+      ctx.fillStyle = (x / 64) % 2 === 0 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.12)';
+      ctx.fillRect(x, 0, 64, 1024);
+      ctx.strokeStyle = 'rgba(148,163,184,0.22)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, 1024);
+      ctx.stroke();
+    }
+    // White cryogenic / propellant tank bands & ISRO orange band
+    ctx.fillStyle = '#f1f5f9';
+    ctx.fillRect(0, 130, 1024, 72);
+    ctx.fillRect(0, 820, 1024, 58);
+    ctx.fillStyle = '#ea580c';
+    ctx.fillRect(0, 202, 1024, 48);
+
+    // Roll-pattern black/white optical tracking checkerboards
+    for (let x = 0; x < 1024; x += 128) {
+      ctx.fillStyle = (x / 128) % 2 === 0 ? '#0f172a' : '#f8fafc';
+      ctx.fillRect(x, 146, 64, 40);
+    }
+
+    // Stencils around circumference
+    for (const cx of [256, 768]) {
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 42px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('ISRO', cx, 490);
+      ctx.fillStyle = '#fb923c';
+      ctx.font = 'bold 26px monospace';
+      ctx.fillText('PSLV-XL  C62', cx, 534);
+    }
+  } else {
+    // PS1 S139 & S-12 solid core / fairing: aerospace satin off-white maraging steel casing + thermal weld rings
+    const bgGrad = ctx.createLinearGradient(0, 0, 1024, 0);
+    bgGrad.addColorStop(0, '#e8eef5');
+    bgGrad.addColorStop(0.25, '#f8fafc');
+    bgGrad.addColorStop(0.5, '#eef3f9');
+    bgGrad.addColorStop(0.75, '#ffffff');
+    bgGrad.addColorStop(1, '#e8eef5');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, 1024, 1024);
+
+    // Subtle vertical cable-raceway & metallic panel seams
+    for (let x = 0; x < 1024; x += 128) {
+      ctx.strokeStyle = 'rgba(100,116,139,0.28)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, 1024);
+      ctx.stroke();
+    }
+
+    // Segment joint flange weld bands (5-segment S139 motor case)
+    for (const y of [170, 340, 510, 680, 850]) {
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(0, y - 6, 1024, 12);
+      ctx.fillStyle = '#64748b';
+      for (let rx = 10; rx < 1024; rx += 24) {
+        ctx.fillRect(rx, y - 2, 5, 4);
+      }
+    }
+
+    // ISRO Saffron & Space-Blue telemetry livery + Indian Tricolor band
+    ctx.fillStyle = '#ea580c';
+    ctx.fillRect(0, 96, 1024, 54);
+    ctx.fillStyle = '#1d4ed8';
+    ctx.fillRect(0, 152, 1024, 18);
+
+    // Tricolor emblem stripe near interstage
+    ctx.fillStyle = '#ff9933';
+    ctx.fillRect(0, 740, 1024, 16);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 756, 1024, 16);
+    ctx.fillStyle = '#138808';
+    ctx.fillRect(0, 772, 1024, 16);
+
+    // Roll-pattern tracking checkerboards
+    for (let row = 0; row < 2; row++) {
+      for (let x = 0; x < 1024; x += 64) {
+        ctx.fillStyle = ((x / 64 + row) % 2 === 0) ? '#0f172a' : '#f8fafc';
+        ctx.fillRect(x, 224 + row * 34, 64, 34);
+      }
+    }
+
+    // Vertical "PSLV" / "INDIA" markings on front & back hemispheres
+    for (const cx of [256, 768]) {
+      ctx.save();
+      ctx.translate(cx, 510);
+      ctx.fillStyle = '#ea580c';
+      ctx.font = 'bold 54px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('ISRO', 0, -56);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 46px sans-serif';
+      ctx.fillText('PSLV-XL', 0, 8);
+      ctx.restore();
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+export function createFairingInteriorTexture() {
+  const c = makeCanvas(512, 512);
+  const ctx = c.getContext('2d');
+  // Orthogrid / isogrid machined aluminum acoustic wall inside payload fairing
+  ctx.fillStyle = '#3b4252';
+  ctx.fillRect(0, 0, 512, 512);
+  ctx.strokeStyle = '#64748b';
+  ctx.lineWidth = 3;
+  for (let x = 0; x <= 512; x += 32) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, 512);
+    ctx.stroke();
+  }
+  for (let y = 0; y <= 512; y += 32) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(512, y);
+    ctx.stroke();
+  }
+  // Golden Kapton acoustic blanket patches
+  ctx.fillStyle = 'rgba(217,119,6,0.34)';
+  for (let gy = 32; gy < 480; gy += 128) {
+    ctx.fillRect(32, gy, 448, 88);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function createPadConcreteTexture() {
+  const c = makeCanvas(512, 512);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#475569';
+  ctx.fillRect(0, 0, 512, 512);
+  // Subtle concrete blast-apron tiles, scorch weathering, safety chevron markings
+  for (let i = 0; i < 4500; i++) {
+    const x = Math.random() * 512;
+    const y = Math.random() * 512;
+    const v = 55 + Math.floor(Math.random() * 48);
+    ctx.fillStyle = `rgba(${v},${v + 4},${v + 10},0.35)`;
+    ctx.fillRect(x, y, 3, 3);
+  }
+  ctx.strokeStyle = 'rgba(15,23,42,0.45)';
+  ctx.lineWidth = 2;
+  for (let p = 0; p <= 512; p += 64) {
+    ctx.beginPath();
+    ctx.moveTo(p, 0);
+    ctx.lineTo(p, 512);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, p);
+    ctx.lineTo(512, p);
+    ctx.stroke();
+  }
+  // Yellow hazard perimeter stripe
+  ctx.strokeStyle = 'rgba(250,204,21,0.75)';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(24, 24, 464, 464);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+export function createTerrainDetailNormalMap() {
+  const c = makeCanvas(512, 512);
+  const ctx = c.getContext('2d');
+  const img = ctx.createImageData(512, 512);
+  const d = img.data;
+  // Tileable multi-octave pseudo-terrain height -> tangent normal map to sharpen close Earth views
+  const hAt = (x, y) => {
+    const u = (x / 512) * Math.PI * 2;
+    const v = (y / 512) * Math.PI * 2;
+    return (
+      Math.sin(u * 3 + Math.cos(v * 2)) * 0.45 +
+      Math.sin(v * 5 - Math.sin(u * 4)) * 0.30 +
+      Math.cos(u * 9 + v * 7) * 0.16 +
+      Math.sin(u * 17 - v * 13) * 0.09
+    );
+  };
+  for (let y = 0; y < 512; y++) {
+    for (let x = 0; x < 512; x++) {
+      const dx = (hAt((x + 1) & 511, y) - hAt((x - 1) & 511, y)) * 0.85;
+      const dy = (hAt(x, (y + 1) & 511) - hAt(x, (y - 1) & 511)) * 0.85;
+      const len = Math.hypot(-dx, -dy, 1);
+      const idx = (y * 512 + x) * 4;
+      d[idx] = Math.round(((-dx / len) * 0.5 + 0.5) * 255);
+      d[idx + 1] = Math.round(((-dy / len) * 0.5 + 0.5) * 255);
+      d[idx + 2] = Math.round(((1 / len) * 0.5 + 0.5) * 255);
+      d[idx + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(36, 18);
+  tex.anisotropy = 8;
   return tex;
 }

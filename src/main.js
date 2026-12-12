@@ -7,11 +7,34 @@ const glCanvas = document.getElementById('gl');
 const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
+renderer.toneMappingExposure = 1.08;
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1200);
+
+// Procedural Orbital PBR Environment Map (Sunlit Sky + Deep Space + Blue Earthshine Reflection)
+{
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envScene = new THREE.Scene();
+  envScene.background = new THREE.Color(0x040914);
+  const earthGlowDome = new THREE.Mesh(
+    new THREE.SphereGeometry(20, 24, 16, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55),
+    new THREE.MeshBasicMaterial({ color: 0x1d6fa5, side: THREE.BackSide })
+  );
+  envScene.add(earthGlowDome);
+  const sunDisc = new THREE.Mesh(
+    new THREE.SphereGeometry(2.6, 16, 16),
+    new THREE.MeshBasicMaterial({ color: 0xfff8e6 })
+  );
+  sunDisc.position.set(14, 9, 11);
+  envScene.add(sunDisc);
+  scene.environment = pmrem.fromScene(envScene, 0.04).texture;
+  pmrem.dispose();
+}
+
+const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.12, 4500);
 camera.position.set(16, 10, 22);
 
 const controls = new OrbitControls(camera, glCanvas);
@@ -28,7 +51,9 @@ let missionTime = 0;
 let exploreMode = false;
 let manualCutaway = false;
 let manualThermal = false;
+let manualEclipse = false;
 let manualFlare = false;
+let showLabels = false;
 let recorder = null;
 let recChunks = [];
 let recStartMs = 0;
@@ -41,7 +66,9 @@ const btnPlay = document.getElementById('btnPlay');
 const btnExplore = document.getElementById('btnExplore');
 const btnCutaway = document.getElementById('btnCutaway');
 const btnThermal = document.getElementById('btnThermal');
+const btnEclipse = document.getElementById('btnEclipse');
 const btnFlare = document.getElementById('btnFlare');
+const btnLabels = document.getElementById('btnLabels');
 const btnRecord = document.getElementById('btnRecord');
 const recBadge = document.getElementById('recBadge');
 const recTimeEl = document.getElementById('recTime');
@@ -67,16 +94,16 @@ const chapBars = CHAPTERS.map((ch, idx) => {
   return { el, fill: el.querySelector('.fill'), ch };
 });
 
-// Interactive 3D Hotspots
+// Interactive 3D Hotspots for TESSERACT-3X
 const HOTSPOTS = [
-  { key: 'pslv',      label: 'ISRO PSLV-XL (S139 + 6 Strap-ons)', jump: 3.0,  desc: '4-stage launch vehicle lifting TESSERACT-2U from SDSC SHAR to 550 km Sun-Synchronous Orbit (7.589 km/s).' },
-  { key: 'dispenser', label: 'POEM-4 / 2U Rail Dispenser',        jump: 23.0, desc: 'Al 6061-T6 2U dispenser (100x100x227 mm) with dual launch-inhibit microswitches & 30-min post-eject safety timer.' },
-  { key: 'origami',   label: '5 Solar Petals + 1 Cooling Face',   jump: 37.5, desc: '5 outer faces carry High-Tg FR4 solar panels; 6th nadir face is a dedicated White Z93 cooling radiator — zero wires.' },
-  { key: 'epm',       label: '45° Bevel EPM + 4 Gold Pogo Pins',  jump: 43.5, desc: 'AlNiCo-5/N52 switchable EPMs (8.34 N hold vs 1.18 N pogo pushback) + LTC4412 ideal-diode CAN/power bus (zero wires).' },
-  { key: 'jetson',    label: 'Jetson Nano on Solar PCB Surface',  jump: 52.0, desc: 'Mounted directly on inner surface of North Solar PCB (1 of 5 solar faces) with Cu vias, Al cold-plate & 60g PCM.' },
-  { key: 'strap',     label: 'Zero-Wire Cu Via + 45° Al Thermal Bus', jump: 54.0, desc: 'Solid 2oz Cu PCB plane + 45° beveled Al chamfer pads conduct Jetson heat to the 6th cooling face with zero wires.' },
-  { key: 'radiator',  label: '6th Face: White Z93 Cooling Blade', jump: 55.5, desc: 'Dedicated non-solar radiator face (ε=0.89, α=0.15) radiating core heat to 3K space while holding Jetson at 28.6°C.' },
-  { key: 'gradedZ',   label: 'Graded-Z Al/Ta/HDPE + 8.5µs SEL',   jump: 64.0, desc: '2mm Al + 0.5mm Tantalum + 0.5mm HDPE cuts 1-yr TID to 6.95 krad(Si); STM32H7 TMR cuts Jetson in <8.5µs on flares.' },
+  { key: 'pslv',      label: 'PSLV-XL',       jump: 2.5,  desc: '4-stage ISRO launch vehicle delivering TESSERACT-3X to 550 km SSO.' },
+  { key: 'dispenser', label: 'POEM-4 2U',     jump: 22.5, desc: '2U rail deployer ejecting 3 stacked origami CubeSats sequentially.' },
+  { key: 'origami',   label: 'BeCu Hinges',   jump: 31.0, desc: 'Passive BeCu torsion-spring walls unfolding monotonically.' },
+  { key: 'epm',       label: '45° Latch',     jump: 39.2, desc: 'Corner magnets snap walls shut with zero-G bounce damping.' },
+  { key: 'jetson',    label: 'Jetson Orin',   jump: 48.5, desc: 'Jetson Orin Nano 8GB SoM mounted above 6× 14500 LiFePO4 cells.' },
+  { key: 'cameras',   label: 'Dual IMX219',   jump: 51.5, desc: 'RGB + 850nm NIR Nadir optical lenses over Tamil Nadu coastline.' },
+  { key: 'lora',      label: '433 MHz Whip',  jump: 56.5, desc: 'Tape-spring LoRa monopole linking SAT-1/2/3 relay nodes.' },
+  { key: 'gradedZ',   label: 'Graded-Z',      jump: 64.0, desc: 'Al/Cu/HDPE radiation spot shield + fast SEL cutoff.' },
 ];
 
 const hotspotEls = HOTSPOTS.map((hs) => {
@@ -86,7 +113,7 @@ const hotspotEls = HOTSPOTS.map((hs) => {
   div.addEventListener('click', (e) => {
     e.stopPropagation();
     missionTime = hs.jump;
-    if (hs.key === 'jetson' || hs.key === 'strap' || hs.key === 'radiator') {
+    if (hs.key === 'jetson' || hs.key === 'cameras') {
       manualCutaway = true;
       btnCutaway.classList.add('on');
     }
@@ -143,12 +170,22 @@ btnThermal.addEventListener('click', () => {
   manualThermal = !manualThermal;
   btnThermal.classList.toggle('on', manualThermal);
 });
+btnEclipse.addEventListener('click', () => {
+  manualEclipse = !manualEclipse;
+  btnEclipse.classList.toggle('on', manualEclipse);
+  if (manualEclipse && missionTime < 22) {
+    missionTime = 48.5;
+  }
+});
 btnFlare.addEventListener('click', () => {
   manualFlare = !manualFlare;
   btnFlare.classList.toggle('on', manualFlare);
 });
+btnLabels.addEventListener('click', () => {
+  showLabels = !showLabels;
+  btnLabels.classList.toggle('on', showLabels);
+});
 
-// Video Recording (matching saran799.github.io/conversational-ai/)
 btnRecord.addEventListener('click', () => {
   if (recorder && recorder.state === 'recording') {
     recorder.stop();
@@ -163,7 +200,7 @@ btnRecord.addEventListener('click', () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'TESSERACT_2U_ISRO_Mission.webm';
+    a.download = 'TESSERACT_3X_ISRO_Mission.webm';
     a.click();
     recBadge.classList.add('hidden');
     btnRecord.classList.remove('on');
@@ -209,12 +246,11 @@ function animate(now) {
     }
   }
 
-  const st = computeMissionState(missionTime, manualFlare, manualCutaway, manualThermal);
+  const st = computeMissionState(missionTime, manualFlare, manualCutaway, manualThermal, manualEclipse);
   missionScene.update(st, now / 1000, camera, controls, exploreMode);
   controls.update();
   renderer.render(scene, camera);
 
-  // Update Chapter Bars & Time
   timeEl.textContent = `${formatSec(st.time)} / ${formatSec(TOTAL_DURATION)}`;
   chapBars.forEach(({ el, fill, ch }, idx) => {
     el.classList.toggle('active', idx === st.chapterIdx);
@@ -226,43 +262,48 @@ function animate(now) {
     recTimeEl.textContent = formatSec((now - recStartMs) / 1000);
   }
 
-  // Update Live Physics Telemetry HUD
   const modeLabel = st.safeStormMode
-    ? '<span class="bad">SAFE STORM MODE (SEL CUT)</span>'
-    : st.time < 22
-      ? '<span class="warn">PSLV-XL ASCENT</span>'
-      : !st.clampReleased
-        ? '<span class="warn">B-DOT DETUMBLE</span>'
-        : !st.epmLocked
-          ? '<span class="info">ORIGAMI FOLDING</span>'
-          : st.jetsonPowerW > 3
-            ? '<span class="ok">JETSON AI BURST (COOLED)</span>'
-            : '<span class="ok">EPM LOCKED · NOMINAL</span>';
+    ? '<span class="bad">STORM SAFE</span>'
+    : st.eclipseActive
+      ? '<span class="info">ECLIPSE</span>'
+      : st.time < 20
+        ? '<span class="warn">ASCENT</span>'
+        : !st.clamp1Released
+          ? `<span class="warn">HOLD ${st.holdCountdownS.toFixed(1)}s</span>`
+          : !st.epmLocked
+            ? '<span class="info">DEPLOYING</span>'
+            : st.scanActive
+              ? '<span class="ok">SCAN ACTIVE</span>'
+              : '<span class="ok">LOCKED</span>';
 
   telBox.innerHTML = `
-    <div class="tel-head"><span>TESSERACT-2U · LIVE PHYSICS</span>${modeLabel}</div>
+    <div class="tel-head"><span>TELEMETRY</span>${modeLabel}</div>
     <div class="tel-grid">
-      <div><small>ORBIT ALT / VEL</small><b>${st.altKm.toFixed(1)} km · ${st.velKms.toFixed(2)} km/s</b></div>
-      <div><small>ACCEL / MAX-Q</small><b>${st.accelG.toFixed(2)} g · ${st.qKpa.toFixed(1)} kPa</b></div>
-      <div><small>SOLAR (5 FACES)</small><b>${st.solarTempC.toFixed(1)} °C</b></div>
-      <div><small>JETSON ON SOLAR PCB</small><b class="${st.jetsonTempC < 45 ? 'ok' : 'warn'}">${st.jetsonTempC.toFixed(1)} °C (${st.jetsonPowerW.toFixed(1)} W)</b></div>
-      <div><small>6TH COOLING FACE / EPM</small><b>${st.radiatorTempC.toFixed(1)} °C · ${st.epmHoldN.toFixed(2)} N</b></div>
-      <div><small>GRADED-Z DOSE / TMR</small><b>${st.doseRateRadHr.toFixed(2)} rad/h · 98.96%</b></div>
+      <div><small>ALTITUDE</small><b>${st.altKm.toFixed(1)} km</b></div>
+      <div><small>VELOCITY</small><b>${st.velKms.toFixed(2)} km/s</b></div>
+      <div><small>JETSON SoM</small><b class="${st.jetsonTempC < 45 ? 'ok' : 'warn'}">${st.jetsonTempC.toFixed(1)}°C · ${st.jetsonPowerW.toFixed(2)}W</b></div>
+      <div><small>RATE ω</small><b>${st.omegaDegS.toFixed(2)} °/s</b></div>
     </div>
   `;
 
-  // Update Projected 3D Hotspots
+  const pinsActive = showLabels || exploreMode;
   const visibleMap = {
-    pslv: st.time < 18,
-    dispenser: st.time >= 16 && st.time < 28,
-    origami: st.time >= 32 && st.time < 48,
-    epm: st.time >= 39,
-    jetson: st.time >= 46 || st.cutaway > 0.3,
-    strap: st.time >= 48 || st.cutaway > 0.3,
-    radiator: st.time >= 46 || st.cutaway > 0.3,
-    gradedZ: st.time >= 48 || st.flareActive > 0.2,
+    pslv: pinsActive && st.time < 17.5,
+    dispenser: pinsActive && ((st.time >= 15.0 && st.time < 26.8) || exploreMode),
+    origami: pinsActive && ((st.time >= 27.0 && st.time < 39.5) || exploreMode),
+    epm: pinsActive && ((st.time >= 34.0 && st.time < 45.8) || exploreMode),
+    jetson: pinsActive && ((st.time >= 46.0 && st.time < 54.0) || manualCutaway || exploreMode),
+    cameras: pinsActive && ((st.time >= 46.0 && st.time < 59.8) || manualCutaway || exploreMode),
+    lora: pinsActive && ((st.time >= 40.8 && st.time < 60.0) || exploreMode),
+    gradedZ: pinsActive && (st.time >= 60.0 || st.flareActive > 0.25 || manualCutaway || exploreMode),
   };
 
+  const topGuard = (document.getElementById('topbar')?.offsetHeight || 54) + 24;
+  const botGuard = window.innerHeight - 86;
+  const leftGuard = window.innerWidth > 720 ? 275 : 70;
+  const rightGuard = window.innerWidth - 95;
+
+  const placedPins = [];
   hotspotEls.forEach(({ hs, div }) => {
     if (!visibleMap[hs.key]) {
       div.classList.add('hidden');
@@ -275,12 +316,21 @@ function animate(now) {
       div.classList.add('hidden');
       return;
     }
-    const x = (projVec.x * 0.5 + 0.5) * window.innerWidth;
-    const y = (-projVec.y * 0.5 + 0.5) * window.innerHeight;
-    div.classList.remove('hidden');
-    div.style.left = `${x}px`;
-    div.style.top = `${y}px`;
+    const x = THREE.MathUtils.clamp((projVec.x * 0.5 + 0.5) * window.innerWidth, leftGuard, rightGuard);
+    const y = THREE.MathUtils.clamp((-projVec.y * 0.5 + 0.5) * window.innerHeight, topGuard, botGuard);
+    placedPins.push({ div, x, y });
   });
+
+  // Sort top-to-bottom and resolve vertical label collisions cleanly
+  placedPins.sort((a, b) => a.y - b.y);
+  for (let i = 0; i < placedPins.length; i++) {
+    if (i > 0 && Math.abs(placedPins[i].x - placedPins[i - 1].x) < 210 && placedPins[i].y < placedPins[i - 1].y + 30) {
+      placedPins[i].y = Math.min(botGuard, placedPins[i - 1].y + 30);
+    }
+    placedPins[i].div.classList.remove('hidden');
+    placedPins[i].div.style.left = `${placedPins[i].x}px`;
+    placedPins[i].div.style.top = `${placedPins[i].y}px`;
+  }
 }
 
 requestAnimationFrame(animate);

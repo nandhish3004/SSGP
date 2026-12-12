@@ -1,12 +1,14 @@
-// Real-physics spacecraft simulation state for TESSERACT-2U ISRO PSLV-XL Mission
+// Real-physics spacecraft simulation engine for TESSERACT-3X (ISRO PSLV-XL / POEM-4, 550 km SSO)
+// Rigid-body rotational kinematics (zero translating hinges), magnetic pull-in capture,
+// rail-constrained ejection -> free-flight tip-off B-Dot detumbling, and sunlit/eclipse thermal balance.
 
 export const CHAPTERS = [
-  { id: 'launch',   title: '1. SHAR Launch',      start: 0,  end: 12, camMode: 'launch' },
-  { id: 'maxq',     title: '2. Fairing & PS4',    start: 12, end: 22, camMode: 'fairing' },
-  { id: 'eject',    title: '3. 550km Ejection',   start: 22, end: 32, camMode: 'eject' },
-  { id: 'origami',  title: '4. Origami Unfold',   start: 32, end: 48, camMode: 'origami' },
-  { id: 'core',     title: '5. Jetson & Cooling', start: 48, end: 60, camMode: 'core' },
-  { id: 'flare',    title: '6. Flare Survival',   start: 60, end: 72, camMode: 'flare' },
+  { id: 'launch',  title: '1. Launch',  start: 0,  end: 11, camMode: 'launch' },
+  { id: 'maxq',    title: '2. Fairing', start: 11, end: 20, camMode: 'fairing' },
+  { id: 'eject',   title: '3. Eject',   start: 20, end: 27, camMode: 'eject' },
+  { id: 'origami', title: '4. Origami', start: 27, end: 46, camMode: 'origami' },
+  { id: 'core',    title: '5. Payload', start: 46, end: 60, camMode: 'core' },
+  { id: 'flare',   title: '6. Flare',   start: 60, end: 72, camMode: 'flare' },
 ];
 
 export const TOTAL_DURATION = 72;
@@ -16,19 +18,24 @@ export const VALIDATED_SPECS = {
   inclinationDeg: 97.6,
   orbitalVelKms: 7.589,
   periodMin: 95.5,
-  detumbleTimeMin: 6.7,
+  sunlitMin: 59.95,
+  eclipseMin: 35.55,
+  stackMm: 162, // SAT-1 (~66mm) + SAT-2 (~48mm) + SAT-3 (~48mm) <= 227mm 2U POEM-4 Dispenser
+  dispenserMm: 227,
+  solarAvgW: 0.45,
+  sleepBusW: 0.16,
+  surplusW: 0.29,
+  burstDurationS: 60,
+  burstPowerW: 8.5,
+  burstTempRiseC: 0.98,
   epmHoldN: 8.34,
   pogoPushN: 1.18,
-  jetsonSunlitC: 28.6,
-  jetsonBurstPeakC: 32.8,
-  jetsonEclipseC: 7.6,
-  solarBladeC: 72.8,
-  uncooledNaiveC: 154.6,
+  jetsonNominalC: 24.2,
+  solarWallC: 58.6,
+  eclipseWallC: -36.4,
   tidShieldedKrad: 6.95,
-  tidUnshieldedKrad: 18.5,
   selTripUs: 8.5,
   tmrReliabilityPct: 98.96,
-  firstFreqHz: 99.0,
 };
 
 function clamp(v, lo, hi) {
@@ -41,24 +48,31 @@ function smoothstep(edge0, edge1, x) {
 }
 
 /**
- * Damped torsional spring curve matching BeCu + Kapton hinge ODE:
- * I*theta'' + c*theta' + k*(theta - pi/2) = 0, with slight silicone bumper bounce at 90 deg.
+ * Passive BeCu torsion spring + corner magnetic pull-in + bevel hard-stop rebound (0 -> 1).
+ * Accelerates INTO impact rather than creeping like a servo motor, then rings cleanly off the bevel stop (<= 1.0).
  */
-export function computeOrigamiAngleRad(tauSec) {
+export function computeSpringProgress(tauSec) {
   if (tauSec <= 0) return 0;
-  if (tauSec >= 2.6) return Math.PI / 2;
-  const wn = 4.2;
-  const zeta = 0.48;
-  const wd = wn * Math.sqrt(1 - zeta * zeta);
-  const env = Math.exp(-zeta * wn * tauSec);
-  const raw = 1 - env * (Math.cos(wd * tauSec) + (zeta / Math.sqrt(1 - zeta * zeta)) * Math.sin(wd * tauSec));
-  if (raw > 1.0) {
-    return (Math.PI / 2) * (1.0 - 0.16 * (raw - 1.0));
+  const tHit = 0.72;
+  if (tauSec < tHit) {
+    const u = tauSec / tHit;
+    // Kick-spring impulse + torsion acceleration + inverse-square corner magnet slam above u=0.72
+    const magPull = u > 0.72 ? Math.pow((u - 0.72) / 0.28, 2.0) * 0.22 : 0;
+    return clamp(0.18 * u + 0.62 * u * u + magPull, 0, 1);
   }
-  return (Math.PI / 2) * clamp(raw, 0, 1);
+  const tRing = tauSec - tHit;
+  if (tRing >= 0.65) return 1;
+  // Crisp mechanical bounce off the 45° bevel stop, strongly damped by magnetic latch
+  return clamp(1.0 - Math.abs(Math.sin(tRing * 22.0)) * Math.exp(-tRing * 9.5) * 0.052, 0, 1);
 }
 
-export function computeMissionState(t, manualFlare = false, manualCutaway = false, manualThermal = false) {
+export function computeMissionState(
+  t,
+  manualFlare = false,
+  manualCutaway = false,
+  manualThermal = false,
+  manualEclipse = false
+) {
   const time = clamp(t, 0, TOTAL_DURATION);
   let chapterIdx = 0;
   for (let i = 0; i < CHAPTERS.length; i++) {
@@ -71,20 +85,20 @@ export function computeMissionState(t, manualFlare = false, manualCutaway = fals
   let qKpa = 0;
   let pitchDeg = 90;
 
-  if (time < 12) {
-    const p = time / 12;
-    altKm = 52 * Math.pow(p, 2.15);
-    velKms = 1.98 * Math.pow(p, 1.45);
+  if (time < 11) {
+    const p = time / 11;
+    altKm = 54 * Math.pow(p, 2.15);
+    velKms = 2.04 * Math.pow(p, 1.45);
     accelG = 1.35 + 2.35 * p;
-    qKpa = 38.4 * Math.exp(-Math.pow((time - 9.2) / 2.6, 2));
-    pitchDeg = 90 - 48 * smoothstep(2.0, 12.0, time);
-  } else if (time < 22) {
-    const p = (time - 12) / 10;
-    altKm = 52 + (550 - 52) * smoothstep(0, 1, p);
-    velKms = 1.98 + (7.589 - 1.98) * Math.pow(p, 0.85);
-    accelG = 2.8 + 1.4 * Math.sin(p * Math.PI);
-    qKpa = Math.max(0, 6.0 * Math.exp(-p * 5));
-    pitchDeg = 42 * (1 - smoothstep(0, 0.85, p));
+    qKpa = 38.4 * Math.exp(-Math.pow((time - 8.4) / 2.3, 2));
+    pitchDeg = 90 - 48 * smoothstep(1.6, 11.0, time);
+  } else if (time < 20) {
+    const p = (time - 11) / 9;
+    altKm = 54 + (550 - 54) * smoothstep(0, 1, p);
+    velKms = 2.04 + (7.589 - 2.04) * Math.pow(p, 0.85);
+    accelG = 2.75 + 1.35 * Math.sin(p * Math.PI);
+    qKpa = Math.max(0, 6.2 * Math.exp(-p * 5));
+    pitchDeg = 42 * (1 - smoothstep(0, 0.92, p));
   } else {
     altKm = 550.0;
     velKms = 7.589;
@@ -93,70 +107,159 @@ export function computeMissionState(t, manualFlare = false, manualCutaway = fals
     pitchDeg = 0;
   }
 
-  const liftoff = smoothstep(0.5, 1.6, time);
-  const strapOnSep = smoothstep(8.2, 11.2, time);
-  const stage1Sep = smoothstep(12.2, 14.5, time);
-  const fairingSep = smoothstep(14.2, 18.0, time);
-  const poenDoorOpen = smoothstep(22.5, 24.5, time);
-  const ejectProgress = smoothstep(24.2, 29.0, time);
-  const tumbleAmp = ejectProgress * (1 - smoothstep(27.5, 32.0, time));
+  const atmDensity = Math.exp(-altKm / 7.5);
+  const plumeSpread = 1.0 + 2.2 * (1.0 - atmDensity);
 
-  // Burn-wire glows orange at t=32.2..34.0s and snaps at t=33.8s
-  const burnWireGlow = time >= 32.2 && time < 34.4 ? Math.sin(((time - 32.2) / 2.2) * Math.PI) : 0;
-  const clampReleased = time >= 33.8;
+  const liftoff = smoothstep(0.5, 2.2, time);
+  // Boosters & Stage 1 NEVER drop on the pad — strap-ons separate high in ascent (~42km, t=9.6s), Stage 1 & fairing in Ch.2!
+  const strapOnSep = smoothstep(9.6, 12.2, time);
+  const stage1Sep = smoothstep(12.0, 14.4, time);
+  const fairingSep = smoothstep(14.8, 18.2, time);
+  const poemDoorOpen = smoothstep(20.1, 21.3, time);
 
-  // Stage A (t=33.8 -> 38.0s): Vertical 2U Stacked Blades fan out into the flat Origami Cube-Net!
-  // fanOut = 0 => Stowed 2U Vertical Stack; fanOut = 1 => Open Origami Cube-Net!
-  const fanOut = clampReleased ? smoothstep(33.8, 38.2, time) : 0;
+  // Real physical P-POD rail push physics (spring pusher moves from -3.45 to +2.10 max stroke inside 2U rails):
+  // All 3 flat packs move forward together inside the rails, only separating gently once exiting door (+2.42)!
+  const pushFrac = smoothstep(21.4, 26.8, time);
+  const cagePushPos = -3.45 + 5.55 * pushFrac; // -3.45 -> +2.10 front stop
 
-  // Stage B (t=38.2 -> 45.2s): 4 Side Petals & Top Lid fold 90 deg upward around the Inner Core!
-  const sideFoldAngle = time >= 38.2 ? computeOrigamiAngleRad((time - 38.2) * 0.55) : 0;
-  const topFoldAngle = time >= 40.6 ? computeOrigamiAngleRad((time - 40.6) * 0.55) : 0;
+  const sat3RailDist = 5.55 * pushFrac; // SAT-3 sits directly on pusher plate (-3.35 -> +2.20)
+  const tFree1 = Math.max(0, time - 22.8);
+  const tFree2 = Math.max(0, time - 24.6);
+  const tFree3 = Math.max(0, time - 26.4);
 
-  const epmPulseSide = time >= 41.0 && time <= 43.0 ? Math.sin(((time - 41.0) / 2.0) * Math.PI) : 0;
-  const epmPulseCap = time >= 43.4 && time <= 45.6 ? Math.sin(((time - 43.4) / 2.2) * Math.PI) : 0;
-  const epmLocked = time >= 45.2;
+  const sat1DistFromPoem = sat3RailDist + 0.62 * tFree1;
+  const sat2DistFromPoem = sat3RailDist + 0.40 * tFree2;
+  const sat3DistFromPoem = sat3RailDist + 0.22 * tFree3;
 
-  const autoCutaway = smoothstep(48.0, 50.2, time) * (1 - smoothstep(58.5, 60.5, time));
+  // Clearance flags (ONLY free once base passes open door!)
+  const sat1Free = smoothstep(1.3, 2.2, sat1DistFromPoem);
+  const sat2Free = smoothstep(2.9, 3.8, sat2DistFromPoem);
+  const sat3Free = smoothstep(4.6, 5.4, sat3DistFromPoem);
+
+  // Realistic low-rate LEO rail tip-off wobble (max ~10 deg), damped cleanly by B-Dot during 3.4s clearance hold!
+  const tipTau = Math.max(0, time - 23.0);
+  const bdotActive = time >= 23.0 && time < 27.2;
+  const tipEnv = sat1Free * Math.exp(-tipTau * 0.68);
+  const spinX = tipEnv * Math.sin(tipTau * 1.25) * 0.20;
+  const spinZ = tipEnv * Math.cos(tipTau * 0.90) * 0.14;
+  const omegaRadS = tipEnv * 0.30;
+  const tumbleAmp = omegaRadS;
+  const omegaDegS = sat1Free < 0.05 ? 0.0 : time < 27.4 ? (omegaRadS * 180) / Math.PI : 0.12;
+
+  // Identical Per-Satellite Separation-Switch Hold (+3.4s rail clearance & B-Dot + 1.2s Burn-Wire = 4.6s post-exit):
+  // SAT-1 exits 22.8s -> unfolds 27.4s | SAT-2 exits 24.6s -> unfolds 29.2s | SAT-3 exits 26.4s -> unfolds 31.0s!
+  const burnWire1Glow = time >= 26.2 && time < 27.55 ? Math.sin(((time - 26.2) / 1.35) * Math.PI) : 0;
+  const clamp1Released = time >= 27.4;
+  const cordWhipProgress = clamp1Released ? clamp((time - 27.4) / 0.55, 0, 1) : 0;
+  const holdCountdownS = time < 22.8 ? 4.6 : Math.max(0, 27.4 - time);
+
+  const nProg = clamp1Released ? computeSpringProgress(time - 27.40) : 0;
+  const sProg = time >= 27.54 ? computeSpringProgress(time - 27.54) : 0;
+  const nsProgress = 0.5 * (nProg + sProg);
+
+  const wProg = time >= 30.80 ? computeSpringProgress(time - 30.80) : 0;
+  const eProg = time >= 30.91 ? computeSpringProgress(time - 30.91) : 0;
+  const weProgress = 0.5 * (wProg + eProg);
+  const sideHallVerified = time >= 34.0;
+
+  const burnWire2Glow = time >= 34.4 && time < 36.0 ? Math.sin(((time - 34.4) / 1.6) * Math.PI) : 0;
+  const nLidProg = time >= 35.90 ? computeSpringProgress(time - 35.90) : 0;
+  const sLidProg = time >= 36.03 ? computeSpringProgress(time - 36.03) : 0;
+  const lidProgress = 0.5 * (nLidProg + sLidProg);
+
+  // Conservation of angular/linear momentum: staggered snap asymmetry + impact ring kicks chassis gently in 0g!
+  const hitPulse = (tHit) => (time >= tHit && time < tHit + 0.85
+    ? Math.sin((time - tHit) * 26.0) * Math.exp(-(time - tHit) * 5.2) * 0.042
+    : 0);
+  const asymPitch = (nProg - sProg) * -0.14 + (nLidProg - sLidProg) * 0.11;
+  const asymRoll = (wProg - eProg) * 0.12;
+  const snapJolt = asymPitch + hitPulse(28.12) - hitPulse(28.26) + hitPulse(36.62) - hitPulse(36.75);
+  const snapRollJolt = asymRoll + hitPulse(31.52) - hitPulse(31.63);
+  const chassisRecoilY = -(nsProgress * 0.035 + weProgress * 0.035 + lidProgress * 0.045) * (1 - smoothstep(37.5, 40.0, time))
+    + (hitPulse(28.18) + hitPulse(31.58) + hitPulse(36.68)) * 0.7;
+
+  // Companion satellites enforce exact same 4.6s separation-switch delay after clearing the POEM-4 rails!
+  const comp2Ns = time >= 29.2 ? computeSpringProgress(time - 29.2) : 0;
+  const comp2We = time >= 32.6 ? computeSpringProgress(time - 32.6) : 0;
+  const comp2Lid = time >= 37.7 ? computeSpringProgress(time - 37.7) : 0;
+
+  const comp3Ns = time >= 31.0 ? computeSpringProgress(time - 31.0) : 0;
+  const comp3We = time >= 34.4 ? computeSpringProgress(time - 34.4) : 0;
+  const comp3Lid = time >= 39.5 ? computeSpringProgress(time - 39.5) : 0;
+
+  const compNs = comp2Ns;
+  const compWe = comp2We;
+  const compLid = comp2Lid;
+
+  const epmPulseSide = time >= 33.4 && time <= 35.0 ? Math.sin(((time - 33.4) / 1.6) * Math.PI) : 0;
+  const epmPulseCap = time >= 38.8 && time <= 40.4 ? Math.sin(((time - 38.8) / 1.6) * Math.PI) : 0;
+  const epmLocked = time >= 40.2;
+
+  // Burn-Wire #3 heats coil tie-down (40.3..41.2s) -> explosive 0.46s tape-spring uncoil wave + 0g cantilever ring-down!
+  const burnWire3Glow = time >= 40.3 && time < 41.3 ? Math.sin(((time - 40.3) / 1.0) * Math.PI) : 0;
+  const whipTau1 = Math.max(0, time - 41.20);
+  const whipTau2 = Math.max(0, time - 41.90);
+  const whipTau3 = Math.max(0, time - 42.60);
+  const antennaDeploy = clamp(whipTau1 / 0.48, 0, 1);
+  const whipReaction = whipTau1 > 0 && whipTau1 < 3.5
+    ? Math.sin(whipTau1 * 18.0) * Math.exp(-whipTau1 * 1.25) * 0.018
+    : 0;
+
+  // Screen 5 split: 46..53.5s opens full inspection cutaway closeup; 53.5..60s closes walls & shows Nadir LoRa sweep
+  const autoCutaway = smoothstep(46.0, 47.4, time) * (1 - smoothstep(53.4, 54.8, time));
   const cutaway = manualCutaway ? 1.0 : autoCutaway;
+  const eclipseActive = manualEclipse && time >= 20.0;
+  const scanActive = time >= 53.8 && time < 60.5 && !manualFlare;
 
-  const autoFlare = smoothstep(61.5, 63.0, time) * (1 - smoothstep(69.5, 71.5, time));
+  const autoFlare = smoothstep(61.2, 62.8, time) * (1 - smoothstep(69.5, 71.5, time));
   const flareActive = manualFlare ? 1.0 : autoFlare;
   const safeStormMode = flareActive > 0.35;
 
   let solarTempC = 22.0;
   let jetsonTempC = 22.0;
-  let radiatorTempC = 20.0;
+  let batteryTempC = 19.0;
   let jetsonPowerW = 0.0;
+  let solarAvgW = 0.0;
+  let chargeInhibit = false;
   let doseRateRadHr = 0.001;
   const epmHoldN = epmLocked ? VALIDATED_SPECS.epmHoldN : 0.0;
 
-  if (time < 22) {
-    solarTempC = 24 + 14 * smoothstep(4, 20, time);
-    jetsonTempC = 23 + 2 * smoothstep(4, 20, time);
-    radiatorTempC = 22;
+  if (time < 20) {
+    solarTempC = 24 + 12 * smoothstep(4, 19, time);
+    jetsonTempC = 23 + 1.5 * smoothstep(4, 19, time);
+    batteryTempC = 21.0;
+    solarAvgW = 0.0;
+  } else if (eclipseActive) {
+    solarTempC = VALIDATED_SPECS.eclipseWallC;
+    solarAvgW = 0.0;
+    batteryTempC = 1.6;
+    chargeInhibit = true;
+    jetsonTempC = safeStormMode ? 7.8 : 9.4;
+    jetsonPowerW = scanActive ? VALIDATED_SPECS.burstPowerW : VALIDATED_SPECS.sleepBusW;
+    doseRateRadHr = safeStormMode ? 0.79 + 11.4 * flareActive : 0.79;
   } else if (time < 48) {
-    solarTempC = 34 + 38.8 * smoothstep(24, 47, time);
-    jetsonTempC = 21 + 3.0 * smoothstep(24, 47, time);
-    radiatorTempC = 19 + 4.5 * smoothstep(24, 47, time);
-    jetsonPowerW = 1.2;
+    solarTempC = 32 + 24.0 * smoothstep(22, 47, time);
+    jetsonTempC = 22.5 + 1.7 * smoothstep(22, 47, time);
+    batteryTempC = 18.0 + 2.5 * smoothstep(22, 47, time);
+    solarAvgW = 0.45 * nsProgress;
+    jetsonPowerW = VALIDATED_SPECS.sleepBusW;
     doseRateRadHr = 0.79;
   } else if (!safeStormMode) {
-    solarTempC = VALIDATED_SPECS.solarBladeC;
-    const burstPhase = smoothstep(50, 58, time);
-    jetsonTempC = 28.6 + 4.2 * burstPhase;
-    radiatorTempC = 23.7 + 1.8 * burstPhase;
-    jetsonPowerW = 2.4 + 5.1 * burstPhase;
+    solarTempC = VALIDATED_SPECS.solarWallC;
+    const burstPhase = smoothstep(49.5, 58.0, time);
+    jetsonTempC = VALIDATED_SPECS.jetsonNominalC + VALIDATED_SPECS.burstTempRiseC * burstPhase;
+    batteryTempC = 20.8 + 0.9 * burstPhase;
+    solarAvgW = VALIDATED_SPECS.solarAvgW;
+    jetsonPowerW = VALIDATED_SPECS.sleepBusW + (VALIDATED_SPECS.burstPowerW - VALIDATED_SPECS.sleepBusW) * burstPhase;
     doseRateRadHr = 0.79;
   } else {
-    solarTempC = 76.4;
-    jetsonTempC = 28.6 - 14.0 * flareActive;
-    radiatorTempC = 14.0;
-    jetsonPowerW = 0.0;
+    solarTempC = 64.2;
+    jetsonTempC = VALIDATED_SPECS.jetsonNominalC - 9.0 * flareActive;
+    batteryTempC = 16.4;
+    solarAvgW = VALIDATED_SPECS.solarAvgW;
+    jetsonPowerW = 0.12;
     doseRateRadHr = 0.79 + 11.4 * flareActive;
   }
-
-  const antennaDeploy = smoothstep(45.5, 47.4, time);
 
   return {
     time,
@@ -167,29 +270,71 @@ export function computeMissionState(t, manualFlare = false, manualCutaway = fals
     accelG,
     qKpa,
     pitchDeg,
+    plumeSpread,
     liftoff,
     strapOnSep,
     stage1Sep,
     fairingSep,
-    poenDoorOpen,
-    ejectProgress,
+    poemDoorOpen,
+    cagePushPos,
+    sat1DistFromPoem,
+    sat2DistFromPoem,
+    sat3DistFromPoem,
+    sat1Free,
+    sat2Free,
+    sat3Free,
+    spinX,
+    spinZ,
     tumbleAmp,
-    burnWireGlow,
-    clampReleased,
-    fanOut,
-    sideFoldAngle,
-    topFoldAngle,
+    bdotActive,
+    omegaDegS,
+    burnWire1Glow,
+    burnWire2Glow,
+    clamp1Released,
+    cordWhipProgress,
+    holdCountdownS,
+    sideHallVerified,
+    nProg,
+    sProg,
+    wProg,
+    eProg,
+    nLidProg,
+    sLidProg,
+    nsProgress,
+    weProgress,
+    lidProgress,
+    snapJolt,
+    snapRollJolt,
+    chassisRecoilY,
+    compNs,
+    compWe,
+    compLid,
+    comp2Ns,
+    comp2We,
+    comp2Lid,
+    comp3Ns,
+    comp3We,
+    comp3Lid,
     epmPulseSide,
     epmPulseCap,
     epmLocked,
+    burnWire3Glow,
+    whipTau1,
+    whipTau2,
+    whipTau3,
+    whipReaction,
     antennaDeploy,
     cutaway,
+    eclipseActive,
+    chargeInhibit,
+    scanActive,
     manualThermal,
     flareActive,
     safeStormMode,
     solarTempC,
     jetsonTempC,
-    radiatorTempC,
+    batteryTempC,
+    solarAvgW,
     jetsonPowerW,
     doseRateRadHr,
     epmHoldN,
