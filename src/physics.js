@@ -1,6 +1,7 @@
-// Real-physics spacecraft simulation engine for TESSERACT-3X (ISRO PSLV-XL / POEM-4, 550 km SSO)
-// Rigid-body rotational kinematics (zero translating hinges), magnetic pull-in capture,
-// rail-constrained ejection -> free-flight tip-off B-Dot detumbling, and sunlit/eclipse thermal balance.
+// Real-physics spacecraft simulation engine for SPARC-3 (ISRO PSLV-XL / POEM-4, 550 km SSO)
+// 3 flat-packed origami cubes (<= 46 mm each, <= 2.28 kg total) in one 2U POEM-4 dispenser:
+// Anysolar SM141K10LVS 2S solar strings -> TI BQ24650 2S (8.4 V) MPPT (TMP117 < 0 C inhibit),
+// TPS25982 <1 us eFuse gating, FRAM/436.5 MHz LoRa failover & 16mm OV9281 debris tracking (50m-5km).
 
 export const CHAPTERS = [
   { id: 'launch',  title: '1. Launch',  start: 0,  end: 11, camMode: 'launch' },
@@ -20,21 +21,25 @@ export const VALIDATED_SPECS = {
   periodMin: 95.5,
   sunlitMin: 59.95,
   eclipseMin: 35.55,
-  stackMm: 162, // SAT-1 (~66mm) + SAT-2 (~48mm) + SAT-3 (~48mm) <= 227mm 2U POEM-4 Dispenser
+  stackMm: 138, // 3 flat-packed origami satellites (~46 mm each, <= 138 mm stack) inside one 2U POEM-4 slot (<= 2.28 kg total)
   dispenserMm: 227,
-  solarAvgW: 0.45,
-  sleepBusW: 0.16,
-  surplusW: 0.29,
+  totalMassKg: 2.28,
+  solarAvgW: 0.45, // Anysolar SM141K10LV bare SMD cells across sunlit faces
+  sleepBusW: 0.12, // STM32F401 TMR + SX1268 bus (CM5 + Hailo power-gated at 0.00 W idle by TPS25982)
+  computeGatedIdleW: 0.00,
+  surplusW: 0.33,
   burstDurationS: 60,
-  burstPowerW: 8.5,
-  burstTempRiseC: 0.98,
+  burstEnergyWh: 0.097,
+  burstPowerW: 5.82, // 0.097 Wh over 60 s operational burst
+  burstTempRiseC: 0.68, // <0.7 C rise with dry Panasonic PGS pyrolytic graphite sheets
+  batteryWh: 23.8, // 2S1P Panasonic NCR18650GA Kapton-insulated pack
   epmHoldN: 8.34,
   pogoPushN: 1.18,
-  jetsonNominalC: 24.2,
+  computeNominalC: 24.2,
   solarWallC: 58.6,
   eclipseWallC: -36.4,
   tidShieldedKrad: 6.95,
-  selTripUs: 8.5,
+  selTripUs: 0.9, // TI TPS25982 <1 us latch-up eFuse cutoff
   tmrReliabilityPct: 98.96,
 };
 
@@ -216,49 +221,54 @@ export function computeMissionState(
   const safeStormMode = flareActive > 0.35;
 
   let solarTempC = 22.0;
-  let jetsonTempC = 22.0;
+  let computeTempC = 22.0;
   let batteryTempC = 19.0;
-  let jetsonPowerW = 0.0;
+  let computePowerW = 0.0;
   let solarAvgW = 0.0;
   let chargeInhibit = false;
   let doseRateRadHr = 0.001;
+  let taskMigrated = false;
   const epmHoldN = epmLocked ? VALIDATED_SPECS.epmHoldN : 0.0;
 
   if (time < 20) {
     solarTempC = 24 + 12 * smoothstep(4, 19, time);
-    jetsonTempC = 23 + 1.5 * smoothstep(4, 19, time);
+    computeTempC = 23 + 1.5 * smoothstep(4, 19, time);
     batteryTempC = 21.0;
     solarAvgW = 0.0;
   } else if (eclipseActive) {
     solarTempC = VALIDATED_SPECS.eclipseWallC;
     solarAvgW = 0.0;
-    batteryTempC = 1.6;
-    chargeInhibit = true;
-    jetsonTempC = safeStormMode ? 7.8 : 9.4;
-    jetsonPowerW = scanActive ? VALIDATED_SPECS.burstPowerW : VALIDATED_SPECS.sleepBusW;
+  batteryTempC = -2.4;
+    // SmartElex TMP117 enforces hardware/software charge-inhibit below 0 C to prevent 2S NCR18650GA lithium plating
+    chargeInhibit = batteryTempC < 0;
+    computeTempC = safeStormMode ? 7.8 : 9.4;
+    computePowerW = scanActive ? VALIDATED_SPECS.burstPowerW : VALIDATED_SPECS.computeGatedIdleW;
     doseRateRadHr = safeStormMode ? 0.79 + 11.4 * flareActive : 0.79;
+    taskMigrated = safeStormMode;
   } else if (time < 48) {
     solarTempC = 32 + 24.0 * smoothstep(22, 47, time);
-    jetsonTempC = 22.5 + 1.7 * smoothstep(22, 47, time);
+    computeTempC = 22.5 + 1.7 * smoothstep(22, 47, time);
     batteryTempC = 18.0 + 2.5 * smoothstep(22, 47, time);
     solarAvgW = 0.45 * nsProgress;
-    jetsonPowerW = VALIDATED_SPECS.sleepBusW;
+    computePowerW = VALIDATED_SPECS.computeGatedIdleW;
     doseRateRadHr = 0.79;
   } else if (!safeStormMode) {
     solarTempC = VALIDATED_SPECS.solarWallC;
     const burstPhase = smoothstep(49.5, 58.0, time);
-    jetsonTempC = VALIDATED_SPECS.jetsonNominalC + VALIDATED_SPECS.burstTempRiseC * burstPhase;
-    batteryTempC = 20.8 + 0.9 * burstPhase;
+    computeTempC = VALIDATED_SPECS.computeNominalC + VALIDATED_SPECS.burstTempRiseC * burstPhase;
+    batteryTempC = 20.8 + 0.6 * burstPhase;
     solarAvgW = VALIDATED_SPECS.solarAvgW;
-    jetsonPowerW = VALIDATED_SPECS.sleepBusW + (VALIDATED_SPECS.burstPowerW - VALIDATED_SPECS.sleepBusW) * burstPhase;
+    computePowerW = VALIDATED_SPECS.burstPowerW * burstPhase;
     doseRateRadHr = 0.79;
   } else {
+    // TI TPS25982 trips in <1 us -> CM5 + Hailo-8 gated to 0.00 W, FM24C04B FRAM + SX1268 436.5 MHz migrate .hef task to SAT-2/3 in <1 s
     solarTempC = 64.2;
-    jetsonTempC = VALIDATED_SPECS.jetsonNominalC - 9.0 * flareActive;
+    computeTempC = VALIDATED_SPECS.computeNominalC - 9.0 * flareActive;
     batteryTempC = 16.4;
     solarAvgW = VALIDATED_SPECS.solarAvgW;
-    jetsonPowerW = 0.12;
+    computePowerW = VALIDATED_SPECS.computeGatedIdleW;
     doseRateRadHr = 0.79 + 11.4 * flareActive;
+    taskMigrated = true;
   }
 
   return {
@@ -332,10 +342,11 @@ export function computeMissionState(
     flareActive,
     safeStormMode,
     solarTempC,
-    jetsonTempC,
+    computeTempC,
     batteryTempC,
     solarAvgW,
-    jetsonPowerW,
+    computePowerW,
+    taskMigrated,
     doseRateRadHr,
     epmHoldN,
   };

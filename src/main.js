@@ -94,16 +94,16 @@ const chapBars = CHAPTERS.map((ch, idx) => {
   return { el, fill: el.querySelector('.fill'), ch };
 });
 
-// Interactive 3D Hotspots for TESSERACT-3X
+// Interactive 3D Hotspots for SPARC-3
 const HOTSPOTS = [
-  { key: 'pslv',      label: 'PSLV-XL',       jump: 2.5,  desc: '4-stage ISRO launch vehicle delivering TESSERACT-3X to 550 km SSO.' },
-  { key: 'dispenser', label: 'POEM-4 2U',     jump: 22.5, desc: '2U rail deployer ejecting 3 stacked origami CubeSats sequentially.' },
-  { key: 'origami',   label: 'BeCu Hinges',   jump: 31.0, desc: 'Passive BeCu torsion-spring walls unfolding monotonically.' },
-  { key: 'epm',       label: '45° Latch',     jump: 39.2, desc: 'Corner magnets snap walls shut with zero-G bounce damping.' },
-  { key: 'jetson',    label: 'Jetson Orin',   jump: 48.5, desc: 'Jetson Orin Nano 8GB SoM mounted above 6× 14500 LiFePO4 cells.' },
-  { key: 'cameras',   label: 'Dual IMX219',   jump: 51.5, desc: 'RGB + 850nm NIR Nadir optical lenses over Tamil Nadu coastline.' },
-  { key: 'lora',      label: '433 MHz Whip',  jump: 56.5, desc: 'Tape-spring LoRa monopole linking SAT-1/2/3 relay nodes.' },
-  { key: 'gradedZ',   label: 'Graded-Z',      jump: 64.0, desc: 'Al/Cu/HDPE radiation spot shield + fast SEL cutoff.' },
+  { key: 'pslv',      label: 'PSLV-XL',          jump: 2.5,  desc: '4-stage ISRO launch vehicle delivering SPARC-3 into 550 km SSO.' },
+  { key: 'dispenser', label: 'POEM-4 2U',        jump: 22.5, desc: '2U rail deployer ejecting 3 flat-packed cubes (<= 46 mm each, <= 2.28 kg total).' },
+  { key: 'origami',   label: 'BeCu + SM141LVS',  jump: 31.0, desc: 'Anysolar SM141K10LVS 2-cell series strings on BeCu torsion-spring PCB walls.' },
+  { key: 'epm',       label: 'Hall + Latch',     jump: 39.2, desc: 'SS 304 45° dowels, A3144 Hall sensors, DRV8871 capture & DGH105Q2R7 (+85°C) caps.' },
+  { key: 'compute',   label: 'CM5 + Hailo-8',    jump: 48.5, desc: 'RPi CM5 8GB + Hailo-8 (26 TOPS), 2S1P NCR18650GA, BQ24650 2S MPPT (<0°C inhibit) & PGS sink (<0.7°C rise).' },
+  { key: 'cameras',   label: 'OV9281 16mm',      jump: 51.5, desc: '13.7° narrow-FOV 16mm M12 global-shutter RSO tracking (50 m–5 km) + BPW34 glare inhibit.' },
+  { key: 'lora',      label: '436.5 MHz LoRa',   jump: 56.5, desc: 'SX1268 TCXO tape-spring whip migrating .hef tasks via FM24C04B FRAM in <1 s.' },
+  { key: 'gradedZ',   label: 'TPS25982 + Shield',jump: 64.0, desc: 'TI TPS25982 <1 us eFuse (0 W gated idle) + Graded-Z Al/Cu/HDPE radiation spot shield.' },
 ];
 
 const hotspotEls = HOTSPOTS.map((hs) => {
@@ -113,7 +113,7 @@ const hotspotEls = HOTSPOTS.map((hs) => {
   div.addEventListener('click', (e) => {
     e.stopPropagation();
     missionTime = hs.jump;
-    if (hs.key === 'jetson' || hs.key === 'cameras') {
+    if (hs.key === 'compute' || hs.key === 'cameras') {
       manualCutaway = true;
       btnCutaway.classList.add('on');
     }
@@ -200,7 +200,7 @@ btnRecord.addEventListener('click', () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'TESSERACT_3X_ISRO_Mission.webm';
+    a.download = 'SPARC3_ISRO_Mission.webm';
     a.click();
     recBadge.classList.add('hidden');
     btnRecord.classList.remove('on');
@@ -263,9 +263,9 @@ function animate(now) {
   }
 
   const modeLabel = st.safeStormMode
-    ? '<span class="bad">STORM SAFE</span>'
-    : st.eclipseActive
-      ? '<span class="info">ECLIPSE</span>'
+    ? '<span class="bad">MIGRATED &lt;1s</span>'
+    : st.chargeInhibit
+      ? '<span class="info">&lt;0°C INHIBIT</span>'
       : st.time < 20
         ? '<span class="warn">ASCENT</span>'
         : !st.clamp1Released
@@ -273,7 +273,7 @@ function animate(now) {
           : !st.epmLocked
             ? '<span class="info">DEPLOYING</span>'
             : st.scanActive
-              ? '<span class="ok">SCAN ACTIVE</span>'
+              ? '<span class="ok">RSO 50m-5km</span>'
               : '<span class="ok">LOCKED</span>';
 
   telBox.innerHTML = `
@@ -281,8 +281,8 @@ function animate(now) {
     <div class="tel-grid">
       <div><small>ALTITUDE</small><b>${st.altKm.toFixed(1)} km</b></div>
       <div><small>VELOCITY</small><b>${st.velKms.toFixed(2)} km/s</b></div>
-      <div><small>JETSON SoM</small><b class="${st.jetsonTempC < 45 ? 'ok' : 'warn'}">${st.jetsonTempC.toFixed(1)}°C · ${st.jetsonPowerW.toFixed(2)}W</b></div>
-      <div><small>RATE ω</small><b>${st.omegaDegS.toFixed(2)} °/s</b></div>
+      <div><small>CM5 + HAILO</small><b class="${st.computeTempC < 45 ? 'ok' : 'warn'}">${st.computeTempC.toFixed(1)}°C · ${st.computePowerW.toFixed(2)}W</b></div>
+      <div><small>BAT (TMP117)</small><b class="${st.chargeInhibit ? 'info' : 'ok'}">${st.batteryTempC.toFixed(1)}°C · ${st.omegaDegS.toFixed(2)}°/s</b></div>
     </div>
   `;
 
@@ -292,7 +292,7 @@ function animate(now) {
     dispenser: pinsActive && ((st.time >= 15.0 && st.time < 26.8) || exploreMode),
     origami: pinsActive && ((st.time >= 27.0 && st.time < 39.5) || exploreMode),
     epm: pinsActive && ((st.time >= 34.0 && st.time < 45.8) || exploreMode),
-    jetson: pinsActive && ((st.time >= 46.0 && st.time < 54.0) || manualCutaway || exploreMode),
+    compute: pinsActive && ((st.time >= 46.0 && st.time < 54.0) || manualCutaway || exploreMode),
     cameras: pinsActive && ((st.time >= 46.0 && st.time < 59.8) || manualCutaway || exploreMode),
     lora: pinsActive && ((st.time >= 40.8 && st.time < 60.0) || exploreMode),
     gradedZ: pinsActive && (st.time >= 60.0 || st.flareActive > 0.25 || manualCutaway || exploreMode),

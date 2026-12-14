@@ -1,8 +1,8 @@
 {
-  "name": "tesseract-2u-ssgp",
-  "version": "1.0.0",
+  "name": "sparc3-cubesat-ssgp",
+  "version": "2.0.0",
   "private": true,
-  "description": "TESSERACT-2U Space-Grade Modular CubeSat — Real-Physics ISRO PSLV Launch & 3D Origami Assembly Demo",
+  "description": "SPARC-3 — 3 Flat-Packed Origami CubeSats in One 2U POEM-4 Slot (CM5 + 52 TOPS Hailo-8/8L, OV9281 Debris Tracking)",
   "scripts": {
     "build": "esbuild src/main.js --bundle --minify --format=iife --loader:.jpg=dataurl --loader:.png=dataurl --outfile=dist/bundle.js && python scripts/inline_html.py"
   },

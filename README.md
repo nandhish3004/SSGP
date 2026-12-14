@@ -1,66 +1,39 @@
-# TESSERACT-2U (SSGP) — Space-Grade Origami Modular CubeSat
+# SPARC-3 — Flat-Packed Origami Modular CubeSat Swarm
 
-**TESSERACT-2U** is a 2U CubeSat-compatible (`100 × 100 × 227 mm`, ~2.4 kg) hollow-core origami spacecraft engineered for **ISRO PSLV-XL / POEM-4 (550 km Sun-Synchronous Orbit, 97.6° inclination)** and the **TNSCST Student Satellite Design Grant**.
-
-It folds **six `10×10 cm` High-Tg (`170 °C`) 4-layer FR4 PCB blades (5 solar-powered petals + 1 dedicated White Z93 cooling radiator face)** with **zero floating center shelves and zero wires anywhere in the spacecraft**. All electronics sit flat on the **inner PCB backs of the 5 solar petals** (`North`: Jetson Nano + Graded-Z shield; `Base`: 14500 LiFePO4 cells + LTC4412 OR-ing; `West`: 3× STM32H7 TMR + FRAM + SEL switch; `East`: LoRa + IMX219 + B-dot coil; `South`: EPM H-bridges + caps), linked solely by **embedded copper traces inside SiO₂-Kapton rigid-flex PCB hinges** and **4 staggered gold pogo pins (`1.18 N`)** locked by **45° beveled EPMs (`8.34 N`)**.
+**SPARC-3** (*Stowed PCB Autonomous Reconfigurable CubeSat-3*) packs **three flat-packed origami 1U satellites (`<= 46 mm` stowed height each, `<= 138 mm` stack, `<= 2.28 kg` total)** inside a single **ISRO PSLV-XL / POEM-4 `2U` rail dispenser (`550 km` SSO, `97.6°` inclination)** for the **TNSCST Student Research Programme on Satellite Design**.
 
 ---
 
 ## Live 3D Physics Demo (`index.html`)
 
-The repository root contains a **100% self-contained Three.js WebGL interactive 3D mission film** (`index.html`, deployable directly on **GitHub Pages** or opened locally in any browser):
+The repository root contains a **100% self-contained Three.js WebGL interactive 3D mission simulation** (`index.html`, GitHub Pages / offline `file://` ready):
 
-1. **SDSC SHAR Launch (ISRO PSLV-XL):** Multi-stage ascent physics, gravity turn, Max-Q, and 6 strap-on separations.
-2. **Fairing Jettison & PS4 / POEM-4:** Clamshell fairing separation revealing the 2U rail dispenser.
-3. **550 km SSO Ejection & B-Dot Detumbling:** Spring ejection (`7.589 km/s`) and `6.7 min` planar magnetorquer detumble.
-4. **Deterministic Origami Unfolding & EPM Lock:** Damped torsional spring dynamics (`0.83 s` settle) + `45°` bevel EPM capture.
-5. **Jetson Nano on Solar PCB & Zero-Wire Cooling Cutaway:** Live solid-state heat flow from Jetson SOM (on solar PCB inner face) → filled Cu vias + Al cold-plate + `60 g` PCM → `45°` Al chamfer pads → **6th White Z93 cooling face** (`28.6 °C` steady vs `154.6 °C` uncooled, zero wires).
-6. **X-Class Solar Flare Survival Test:** Triggers CME storm particles, `2.0 mm Al + 0.5 mm Ta + 0.5 mm HDPE` Graded-Z shield (`6.95 krad/yr`), and `<8.5 µs` SEL load-switch Safe Storm Mode.
+1. **1. Launch (ISRO PSLV-XL):** Multi-stage ascent physics, gravity turn, Max-Q, and strap-on separations.
+2. **2. Fairing (PS4 / POEM-4):** Fairing jettison revealing the `2U` rail dispenser (`<= 227 mm` envelope).
+3. **3. Eject (550 km SSO):** Sequential spring ejection of all 3 flat-packed spacecraft (`7.589 km/s`) and `B-Cross` detumbling.
+4. **4. Origami (Two-Stage Passive Deployment):** Dual burn-wires (`Burn-Wire #1` 4 side walls -> `Burn-Wire #2` top lid) + BeCu torsion hinges locking onto `SS 304` dowel-pinned `45°` Al stops, `A3144` Hall lock sensors, gold pogo pins, and continuous `BeCu` flex spine; `Burn-Wire #3` deploys the `436.5 MHz` tape-spring whip.
+5. **5. Payload (`CM5 + 52 TOPS Hailo-8/8L` & `OV9281 16mm` RSO Tracking):** Cutaway showing `RPi CM5 8GB + Hailo-8 (26 TOPS)` (`SAT-1 Leader`), dry `Panasonic PGS` pyrolytic graphite thermal sheets (`<0.7°C` rise), `2S1P NCR18650GA` (`23.8 Wh`) with `TMP117` `<0°C` charge-inhibit & `TI BQ24650` `2S` (`8.4 V`) MPPT fed by `2`-cell series strings of `Anysolar SM141K10LVS`, and narrow-FOV (`13.7° HFOV`) `16 mm` `Arducam OV9281` debris tracking (`50 m – 5 km`) with `BPW34` solar-glare inhibit.
+6. **6. Flare / Fault Failover:** Simulates single-event current transients with **`<1 µs` `TI TPS25982` eFuse cutoff** (`0.00 W` gated idle), non-volatile **`FM24C04B` FRAM** checkpointing, and **`<1 s` `.hef` task migration** over `436.5 MHz SX1268 LoRa` to `SAT-2` and `SAT-3` (`CM5 4GB + Hailo-8L 13 TOPS`).
 
 ---
 
-## Verified Space-Grade Engineering Summary
+## Verified SPARC-3 Hardware & Qualification Specs
 
-| Subsystem | Verified Metric | Standard / Target |
+| Subsystem | Configuration / Metric | Standard / Rationale |
 | :--- | :--- | :--- |
-| **Jetson Nano PCB Cooling** | **28.6 °C** sunlit steady / **32.8 °C** 7.5 W burst | Prevents **154.6 °C** uncooled FR4 burnout |
-| **Eclipse Battery Survival** | **+7.6 °C** (`2.2 W` Kapton heater) | Inside `0–45 °C` LiFePO4 safe window |
-| **Solar Flare & TID Armor** | **6.95 krad(Si)/yr** (**2.59×** margin), **8.5 µs** SEL cut | SPENVIS 550 km SSO (`18.5 krad` unshielded) |
-| **Flight Bus Reliability** | **98.96%** 1-yr (`3× STM32H7` TMR + `FM25V10` FRAM) | Isolated from COTS Jetson payload |
-| **PSLV Launch Vibration** | **$f_n = 99.0\text{ Hz}$** (`4` corner rods + burn-wire) | NASA GEVS `14.1 Grms` / `>90 Hz` req |
-| **Origami & EPM Latching** | **0.83 s** settle, **8.34 N** hold vs **1.18 N** pogo | **7.07×** mechanical latch safety factor |
-| **Outgassing, AO & Safety** | `ASTM E595`, `SiO₂-Kapton`, `1 MΩ` ESD, `2×` inhibit | ECSS-Q-ST-70-02C & CubeSat CDS Rev. 14.1 |
+| **Compute Swarm** | `1× CM5 (8GB/32GB) + Hailo-8 (26 TOPS)`, `2× CM5 (4GB/32GB) + Hailo-8L (13 TOPS)` | `52 TOPS` total; `60 s` burst (`0.097 Wh`), `0.00 W` gated idle |
+| **Solar & 2S MPPT** | `20× Anysolar SM141K10LVS` (`2S` series strings -> `11.16 V` Vmpp) + `TI BQ24650RVAR` | Matches `2S NCR18650GA` (`8.4 V` max) inside `5–28 V` MPPT window |
+| **Cold Battery Guard** | `SmartElex TMP117` (`±0.1°C`) -> `BQ24650` charge-inhibit `< 0°C` | Prevents lithium plating in orbital eclipse |
+| **Thermal & High-Temp Caps** | Dry `Panasonic PGS` graphite (`<0.7°C` rise); `CDE DGH105Q2R7` (`+85°C`); SMD `0805 X7R/C0G` | Zero electrolytic caps; supercaps exceed `+80°C` powered TVAC |
+| **Narrow-FOV Optics** | `3× Arducam OV9281 M12` + `16 mm` lenses (`13.7° HFOV`, `0.188 mrad/px`) + `BPW34` | Resolves sunlit resident objects (`50 m – 5 km`, NETRA gap) |
+| **Qualification Envelope** | `14.1 Grms` random vibration (IITM CEC); TVAC `-20°C..+80°C` powered (`-40°C` unpowered survival) | Aligned with CM5 `-20°C..+85°C` rating & `TNSCST` `₹3,50,000` budget |
 
 ---
 
-## Repository Structure
-
-```text
-SSGP/
-├── index.html                                # Self-contained 3D ISRO Mission Demo (GitHub Pages ready)
-├── TESSERACT_2U_SIMATS_Presentation.pptx     # 19-slide SIMATS-format project presentation
-├── sim/
-│   ├── space_physics_validation.py           # Orbital, origami, vacuum thermal, Graded-Z & GEVS verifier
-│   └── validation_results.json               # Verified simulation output
-├── docs/
-│   ├── Space_Grade_Engineering_and_Validation.md
-│   └── TNSCST_Application_Draft.md
-├── src/                                      # Modular Three.js + physics source (esbuild -> index.html)
-│   ├── main.js
-│   ├── physics.js
-│   ├── scenes.js
-│   └── textures.js
-└── scripts/
-    ├── inline_html.py
-    ├── make_ppt_diagrams.py
-    └── build_tesseract_ppt.py
-```
-
-## Rebuild & Run Locally
+## Rebuild Locally
 
 ```bash
-python sim/space_physics_validation.py
 npm install
 npm run build
 ```
-Then open `index.html` directly in Chrome/Edge, or serve via `python -m http.server 8080`.
+Then open `index.html` directly in any browser or deploy on GitHub Pages.

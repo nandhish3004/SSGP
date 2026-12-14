@@ -4,7 +4,7 @@ import {
   createSolarTexture,
   createNadirApertureTexture,
   createPcbTexture,
-  createJetsonTexture,
+  createComputeTexture,
   createGlowSprite,
   createPslvHullTexture,
   createFairingInteriorTexture,
@@ -734,8 +734,8 @@ export function buildSpaceMissionScene(scene) {
   // 4. AEROSPACE PBR MATERIALS & FIXED-PIVOT SPLIT-COLLAR ORIGAMI HELPERS
   // ---------------------------------------------------------------------------
   const nadirTex = createNadirApertureTexture();
-  const pcbTex = createPcbTexture('TESSERACT-3X HIGH-TG FR4');
-  const jetsonTex = createJetsonTexture();
+  const pcbTex = createPcbTexture('SPARC-3 HIGH-TG 6L FR4');
+  const computeTex = createComputeTexture();
 
   const goldMat = new THREE.MeshStandardMaterial({ color: 0xeab308, metalness: 0.90, roughness: 0.20 });
   const alMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.88, roughness: 0.24 });
@@ -965,67 +965,70 @@ export function buildSpaceMissionScene(scene) {
     metalness: 0.12, roughness: 0.04, reflectivity: 0.98, clearcoat: 1.0,
   });
 
-  // Dual IMX219 (RGB + 850nm NIR) Cameras mounted forward in clear Nadir bay (z = +0.66) & protruding cleanly below!
-  for (const [camIdx, lx] of [[-0.46, 0], [0.46, 1]].map((v, i) => [i, v[0]])) {
+  // Arducam OV9281 1MP Global-Shutter Monochrome + 16mm Narrow-FOV M12 Telephoto Lens (lx = -0.38)
+  // paired with Vishay BPW34 solar-glare inhibit photodiode bay (lx = +0.48)
+  {
+    const camX = -0.38;
     const camZ = 0.66;
-    const isNir = camIdx === 1;
-    // Interior uncovered IMX219 sensor PCB + raised M12 anodized block + indicator LED
     const camPcb = new THREE.Mesh(
       new THREE.BoxGeometry(0.46, 0.045, 0.46),
       new THREE.MeshStandardMaterial({ color: 0x065f46, roughness: 0.35 })
     );
-    camPcb.position.set(lx, -S + 0.08, camZ);
+    camPcb.position.set(camX, -S + 0.08, camZ);
     const sensorHousing = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.28), darkMetal);
-    sensorHousing.position.set(lx, -S + 0.21, camZ);
+    sensorHousing.position.set(camX, -S + 0.21, camZ);
     const topCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.06, 18), alMat);
-    topCollar.position.set(lx, -S + 0.35, camZ);
+    topCollar.position.set(camX, -S + 0.35, camZ);
     const camLed = new THREE.Mesh(
       new THREE.SphereGeometry(0.025, 8, 8),
-      new THREE.MeshBasicMaterial({ color: isNir ? 0xf43f5e : 0x38bdf8 })
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
     );
-    camLed.position.set(lx + (isNir ? 0.16 : -0.16), -S + 0.12, camZ + 0.16);
+    camLed.position.set(camX - 0.16, -S + 0.12, camZ + 0.16);
 
-    // Exterior Nadir optical assembly: silver flange -> stepped M12 barrel -> knurled focus ring -> proud convex glass
-    const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.04, 24), alMat);
-    flange.position.set(lx, -S - 0.05, camZ);
-    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.25, 0.18, 24), darkMetal);
-    barrel.position.set(lx, -S - 0.15, camZ);
-    const focusRing = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.022, 10, 24), alMat);
+    // Narrow-FOV 16mm M12 telephoto lens barrel (13.7 deg HFOV, 0.188 mrad/px for 50m-5km tracking)
+    const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.04, 24), alMat);
+    flange.position.set(camX, -S - 0.05, camZ);
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.22, 0.28, 24), darkMetal);
+    barrel.position.set(camX, -S - 0.20, camZ);
+    const focusRing = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.022, 10, 24), goldMat);
     focusRing.rotation.x = Math.PI / 2;
-    focusRing.position.set(lx, -S - 0.21, camZ);
-    const lensGlass = new THREE.Mesh(
-      new THREE.SphereGeometry(0.165, 24, 16),
-      isNir ? nirGlassMat : rgbGlassMat
-    );
+    focusRing.position.set(camX, -S - 0.30, camZ);
+    const lensGlass = new THREE.Mesh(new THREE.SphereGeometry(0.145, 24, 16), rgbGlassMat);
     lensGlass.scale.set(1, 0.55, 1);
-    lensGlass.position.set(lx, -S - 0.245, camZ);
+    lensGlass.position.set(camX, -S - 0.35, camZ);
 
-    // Curved 15-pin MIPI CSI-2 FFC ribbon plugging straight into Jetson carrier front CSI0/CSI1 port
+    // 22-pin-to-15-pin MIPI CSI-2 FFC ribbon plugging straight into RPi CM5 carrier
     const csiCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(lx, -S + 0.11, camZ - 0.22),
-      new THREE.Vector3(lx * 0.85, -S + 0.36, 0.46),
-      new THREE.Vector3(lx * 0.68, -S + 0.60, 0.34),
+      new THREE.Vector3(camX, -S + 0.11, camZ - 0.22),
+      new THREE.Vector3(camX * 0.85, -S + 0.36, 0.46),
+      new THREE.Vector3(camX * 0.65, -S + 0.60, 0.34),
     ]);
     const csiRibbon = new THREE.Mesh(
       new THREE.TubeGeometry(csiCurve, 16, 0.028, 4, false),
       kaptonMat
     );
-    sat1Root.add(camPcb, sensorHousing, topCollar, camLed, flange, barrel, focusRing, lensGlass, csiRibbon);
+
+    // Adjacent Vishay BPW34 PIN photodiode solar-glare inhibit sensor
+    const bpwBoard = new THREE.Mesh(
+      new THREE.BoxGeometry(0.28, 0.04, 0.28),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 })
+    );
+    bpwBoard.position.set(0.48, -S + 0.08, camZ);
+    const bpwDiode = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.06, 0.14), glassMat);
+    bpwDiode.position.set(0.48, -S - 0.05, camZ);
+    sat1Root.add(camPcb, sensorHousing, topCollar, camLed, flange, barrel, focusRing, lensGlass, csiRibbon, bpwBoard, bpwDiode);
   }
 
+  // Narrow-FOV 13.7 deg RSO/debris tracking frustum (converges cleanly on tracked resident object)
   const frustumVerts = new Float32Array([
-    -0.46, -S - 0.28, 0.66,  -8.4, -31.8, -6.8,
-    -0.46, -S - 0.28, 0.66,   0.0, -31.8, -6.8,
-    -0.46, -S - 0.28, 0.66,   0.0, -31.8,  6.8,
-    -0.46, -S - 0.28, 0.66,  -8.4, -31.8,  6.8,
-     0.46, -S - 0.28, 0.66,   0.0, -31.8, -6.8,
-     0.46, -S - 0.28, 0.66,   8.4, -31.8, -6.8,
-     0.46, -S - 0.28, 0.66,   8.4, -31.8,  6.8,
-     0.46, -S - 0.28, 0.66,   0.0, -31.8,  6.8,
-    -8.4, -31.8, -6.8,   8.4, -31.8, -6.8,
-     8.4, -31.8, -6.8,   8.4, -31.8,  6.8,
-     8.4, -31.8,  6.8,  -8.4, -31.8,  6.8,
-    -8.4, -31.8,  6.8,  -8.4, -31.8, -6.8,
+    -0.38, -S - 0.36, 0.66,  -3.2, -30.5, -2.6,
+    -0.38, -S - 0.36, 0.66,   2.4, -30.5, -2.6,
+    -0.38, -S - 0.36, 0.66,   2.4, -30.5,  2.6,
+    -0.38, -S - 0.36, 0.66,  -3.2, -30.5,  2.6,
+    -3.2, -30.5, -2.6,   2.4, -30.5, -2.6,
+     2.4, -30.5, -2.6,   2.4, -30.5,  2.6,
+     2.4, -30.5,  2.6,  -3.2, -30.5,  2.6,
+    -3.2, -30.5,  2.6,  -3.2, -30.5, -2.6,
   ]);
   const frustumGeo = new THREE.BufferGeometry();
   frustumGeo.setAttribute('position', new THREE.BufferAttribute(frustumVerts, 3));
@@ -1033,64 +1036,76 @@ export function buildSpaceMissionScene(scene) {
   const fovFrustum = new THREE.LineSegments(frustumGeo, frustumMat);
   sat1Root.add(fovFrustum);
 
+  // Orbiting sunlit aluminum orbital-debris target tracked in Ch.5 (50 m - 5 km NETRA gap)
+  const debrisTarget = new THREE.Group();
+  const debrisCore = new THREE.Mesh(
+    new THREE.DodecahedronGeometry(0.42, 0),
+    new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.25 })
+  );
+  const debrisPlate = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.06, 0.35), alMat);
+  debrisPlate.rotation.z = 0.45;
+  debrisTarget.add(debrisCore, debrisPlate);
+  debrisTarget.position.set(-0.4, -14.5, 0.4);
+  sat1Root.add(debrisTarget);
+
   const mliLiner = new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.02, 2.26), kaptonMat);
   mliLiner.position.set(0, -S + 0.05, 0);
   sat1Root.add(mliLiner);
 
+  // 2S1P Panasonic NCR18650GA (23.8 Wh) Kapton-insulated Li-Ion pack + SmartElex TMP117 (<0 C charge-inhibit)
   const batteryPackGroup = new THREE.Group();
   batteryPackGroup.position.set(0, -S + 0.22, -0.82);
   sat1Root.add(batteryPackGroup);
-  for (let row = 0; row < 2; row++) {
-    for (let col = 0; col < 3; col++) {
-      const cell = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.125, 0.125, 0.86, 18),
-        new THREE.MeshStandardMaterial({ color: 0xf97316, metalness: 0.45, roughness: 0.28 })
-      );
-      cell.rotation.z = Math.PI / 2;
-      cell.position.set(-0.54 + col * 0.54, row * 0.24, 0);
-      cell.castShadow = true;
-      // Positive/negative metallic button-top caps + nickel spot-weld tabs
-      const capPos = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.04, 14), alMat);
-      capPos.rotation.z = Math.PI / 2;
-      capPos.position.set(-0.54 + col * 0.54 + 0.44, row * 0.24, 0);
-      const capNeg = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.02, 14), alMat);
-      capNeg.rotation.z = Math.PI / 2;
-      capNeg.position.set(-0.54 + col * 0.54 - 0.44, row * 0.24, 0);
-      const kapWrap = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.26, 16), kaptonMat);
-      kapWrap.rotation.z = Math.PI / 2;
-      kapWrap.position.copy(cell.position);
-      batteryPackGroup.add(cell, capPos, capNeg, kapWrap);
-    }
+  for (const bx of [-0.42, 0.42]) {
+    const cell = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.145, 0.145, 0.96, 18),
+      new THREE.MeshStandardMaterial({ color: 0xdc2626, metalness: 0.4, roughness: 0.28 })
+    );
+    cell.rotation.z = Math.PI / 2;
+    cell.position.set(bx, 0.10, 0);
+    cell.castShadow = true;
+    const capPos = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.04, 14), alMat);
+    capPos.rotation.z = Math.PI / 2;
+    capPos.position.set(bx + 0.49, 0.10, 0);
+    const capNeg = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.02, 14), alMat);
+    capNeg.rotation.z = Math.PI / 2;
+    capNeg.position.set(bx - 0.49, 0.10, 0);
+    const kapWrap = new THREE.Mesh(new THREE.CylinderGeometry(0.152, 0.152, 0.38, 16), kaptonMat);
+    kapWrap.rotation.z = Math.PI / 2;
+    kapWrap.position.copy(cell.position);
+    batteryPackGroup.add(cell, capPos, capNeg, kapWrap);
   }
-  // SmartElex TMP117 +/-0.1C thermal guard board bonded on LiFePO4 pack
+  // SmartElex TMP117 +/-0.1 C sensor feeding BQ24650 < 0 C battery charge-inhibit
   const tmp117 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.03, 0.20), new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.35 }));
-  tmp117.position.set(0, 0.36, 0);
+  tmp117.position.set(0, 0.28, 0);
   batteryPackGroup.add(tmp117);
 
-  const jetsonCarrier = new THREE.Group();
-  jetsonCarrier.position.set(0, -S + 0.62, -0.04);
-  sat1Root.add(jetsonCarrier);
-  const jetsonSom = new THREE.Mesh(
+  // Stacked Raspberry Pi CM5 8GB + Hailo-8 M.2 (26 TOPS) over Dry Panasonic PGS Graphite Sheet
+  const computeCarrier = new THREE.Group();
+  computeCarrier.position.set(0, -S + 0.62, -0.04);
+  sat1Root.add(computeCarrier);
+  const computeSom = new THREE.Mesh(
     new THREE.BoxGeometry(1.36, 0.11, 0.88),
-    new THREE.MeshStandardMaterial({ map: jetsonTex, metalness: 0.45, roughness: 0.30 })
+    new THREE.MeshStandardMaterial({ map: computeTex, metalness: 0.45, roughness: 0.30 })
   );
-  jetsonSom.castShadow = true;
-  jetsonSom.receiveShadow = true;
-  jetsonCarrier.add(jetsonSom);
-  // Machined aluminum heatsink micro-fins + copper thermal spreader bar on Jetson SoM
-  for (let fin = -4; fin <= 4; fin++) {
-    const finMesh = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.06, 0.72), darkMetal);
-    finMesh.position.set(fin * 0.13, 0.08, 0);
-    jetsonCarrier.add(finMesh);
-  }
+  computeSom.castShadow = true;
+  computeSom.receiveShadow = true;
+  computeCarrier.add(computeSom);
+  // Dry Panasonic PGS pyrolytic graphite sheet (<0.7 C burst thermal rise) + Cu bus strap
+  const pgsSheet = new THREE.Mesh(
+    new THREE.BoxGeometry(1.30, 0.025, 0.82),
+    new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.78, roughness: 0.22 })
+  );
+  pgsSheet.position.set(0, 0.068, 0);
+  computeCarrier.add(pgsSheet);
   const heatPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.32, 12), copperMat);
   heatPipe.rotation.z = Math.PI / 2;
   heatPipe.position.set(0, 0.09, -0.22);
-  jetsonCarrier.add(heatPipe);
+  computeCarrier.add(heatPipe);
   for (const [sx, sz] of [[-0.58, -0.34], [0.58, -0.34], [-0.58, 0.34], [0.58, 0.34]]) {
     const post = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.56, 10), goldMat);
     post.position.set(sx, -0.28, sz);
-    jetsonCarrier.add(post);
+    computeCarrier.add(post);
   }
   const gradedZGroup = new THREE.Group();
   gradedZGroup.position.set(0, 0.17, 0);
@@ -1098,14 +1113,14 @@ export function buildSpaceMissionScene(scene) {
   const gzCu = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.025, 0.90), copperMat); gzCu.position.y = 0.025;
   const gzHdpe = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.03, 0.86), hdpeMat);
   gradedZGroup.add(gzAl, gzCu, gzHdpe);
-  jetsonCarrier.add(gradedZGroup);
+  computeCarrier.add(gradedZGroup);
 
-  // SX1278 Ra-02 Stamped RF Shield Can + BNO085/MMC5983MA sensor breakouts on internal collar
-  const sx1278Can = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.32, 0.34), alMat);
-  sx1278Can.position.set(S - 0.06, -S + 0.92, -0.52);
+  // SX1268 E22-400 TCXO (436.5 MHz) RF Can + TI BQ24650 2S MPPT / TPS25982 eFuse + BNO085 IMU
+  const sx1268Can = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.32, 0.34), alMat);
+  sx1268Can.position.set(S - 0.06, -S + 0.92, -0.52);
   const bnoImu = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.24, 0.24), new THREE.MeshStandardMaterial({ color: 0x4c1d95, roughness: 0.38 }));
   bnoImu.position.set(S - 0.06, -S + 0.92, 0.52);
-  sat1Root.add(sx1278Can, bnoImu);
+  sat1Root.add(sx1268Can, bnoImu);
 
   for (let i = 0; i < 3; i++) {
     const mcu = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.24, 0.24), darkMetal);
@@ -1366,7 +1381,7 @@ export function buildSpaceMissionScene(scene) {
     dispenser: new THREE.Object3D(),
     origami: new THREE.Object3D(),
     epm: new THREE.Object3D(),
-    jetson: new THREE.Object3D(),
+    compute: new THREE.Object3D(),
     cameras: new THREE.Object3D(),
     lora: new THREE.Object3D(),
     gradedZ: new THREE.Object3D(),
@@ -1379,8 +1394,8 @@ export function buildSpaceMissionScene(scene) {
   sat1Root.add(anchors.origami);
   anchors.epm.position.set(1.2, 1.25, 0.0);
   sat1Root.add(anchors.epm);
-  anchors.jetson.position.set(0, -S + 0.65, -0.04);
-  sat1Root.add(anchors.jetson);
+  anchors.compute.position.set(0, -S + 0.65, -0.04);
+  sat1Root.add(anchors.compute);
   anchors.cameras.position.set(0, -S - 0.28, 0.66);
   sat1Root.add(anchors.cameras);
   anchors.lora.position.set(0.76, 0.86, -1.9);
@@ -1615,8 +1630,15 @@ export function buildSpaceMissionScene(scene) {
     });
     pcbMatList.forEach((m) => { m.transparent = false; m.opacity = 1.0; });
 
-    fovFrustum.visible = st.scanActive;
-    frustumMat.opacity = st.scanActive ? (0.45 + 0.15 * Math.sin(elapsedSec * 4.0)) : 0;
+    fovFrustum.visible = st.scanActive || st.taskMigrated;
+    frustumMat.opacity = (st.scanActive || st.taskMigrated) ? (0.48 + 0.16 * Math.sin(elapsedSec * 4.0)) : 0;
+    debrisTarget.visible = st.time >= 48.0;
+    debrisTarget.rotation.set(elapsedSec * 0.85, elapsedSec * 1.15, elapsedSec * 0.4);
+    debrisTarget.position.set(
+      -0.38 + Math.sin(elapsedSec * 0.65) * 1.1,
+      -13.5 + Math.cos(elapsedSec * 0.4) * 0.6,
+      0.2 + Math.cos(elapsedSec * 0.55) * 0.9
+    );
 
     const rfOn = st.epmLocked && st.time >= 42.0;
     const p1 = new THREE.Vector3();
@@ -1636,9 +1658,12 @@ export function buildSpaceMissionScene(scene) {
       posAttr.setXYZ(2, p3.x, p3.y + 1.2, p3.z);
       posAttr.setXYZ(3, pGnd.x, pGnd.y, pGnd.z);
       posAttr.needsUpdate = true;
-      rfLineMat.opacity = st.safeStormMode ? 0.25 : 0.42;
+      // Highlight SX1268 436.5 MHz task-migration link in amber when fault/flare triggers offload to SAT-2/SAT-3
+      rfLineMat.color.setHex(st.taskMigrated ? 0xfbbf24 : 0x38bdf8);
+      rfLineMat.opacity = st.taskMigrated ? 0.78 : 0.42;
 
-      const u = (elapsedSec * 0.55) % 1;
+      const u = (elapsedSec * (st.taskMigrated ? 1.2 : 0.55)) % 1;
+      rfPacketDot.material.color.setHex(st.taskMigrated ? 0xf59e0b : 0x7dd3fc);
       rfPacketDot.position.lerpVectors(p1, u < 0.5 ? p2 : pGnd, u < 0.5 ? u * 2 : (u - 0.5) * 2);
     }
 

@@ -36,11 +36,11 @@ export function createEarthTextures() {
 }
 
 /**
- * 1024x1024 High-Detail Aerospace Solar Panel + PBR Roughness Map:
- * 70x70 mm Monocrystalline silicon cells with chamfered corners, silver grid fingers,
- * copper tabbing ribbons, ENIG gold perimeter & recessed GY-302 BH1750 optical sensor window.
+ * 1024x1024 High-Detail Aerospace Solar Wall + PBR Map:
+ * Bare SMD Anysolar SM141K10LV Monocrystalline cells (45x36mm, 307mW) reflow-soldered directly onto
+ * ENIG gold pads of the 6-layer high-Tg FR4 wall (zero epoxy outgassing) + Vishay BPW34 glare photodiode.
  */
-export function createSolarTexture(includeBh1750 = true) {
+export function createSolarTexture(includeBpw34 = true) {
   const c = makeCanvas(1024, 1024);
   const ctx = c.getContext('2d');
 
@@ -69,8 +69,8 @@ export function createSolarTexture(includeBh1750 = true) {
     ctx.fill();
   }
 
-  // Centered 70x70 mm solar module encapsulation bed
-  const inset = 136;
+  // Bare SMD Anysolar SM141K10LV cells soldered onto ENIG wall pads (zero epoxy resin)
+  const inset = 112;
   const pan = 1024 - inset * 2;
   ctx.fillStyle = '#050d1e';
   ctx.fillRect(inset - 12, inset - 12, pan + 24, pan + 24);
@@ -78,16 +78,19 @@ export function createSolarTexture(includeBh1750 = true) {
   ctx.lineWidth = 4;
   ctx.strokeRect(inset - 12, inset - 12, pan + 24, pan + 24);
 
-  const cols = 3, rows = 4;
+  const cols = 2, rows = 2;
   const cw = pan / cols;
   const ch = pan / rows;
   for (let r = 0; r < rows; r++) {
     for (let col = 0; col < cols; col++) {
-      const x = inset + col * cw + 6;
-      const y = inset + r * ch + 6;
-      const w = cw - 12;
-      const h = ch - 12;
-      const chm = 14; // Octagonal monocrystalline silicon wafer chamfer!
+      const x = inset + col * cw + 14;
+      const y = inset + r * ch + 14;
+      const w = cw - 28;
+      const h = ch - 28;
+      // ENIG solder pad land perimeter under each SMD SM141K10LV wafer
+      ctx.fillStyle = '#d4af37';
+      ctx.fillRect(x - 6, y - 6, w + 12, h + 12);
+      const chm = 16; // Chamfered monocrystalline IXOLAR cell corners
 
       const grad = ctx.createLinearGradient(x, y, x + w, y + h);
       grad.addColorStop(0, '#071d49');
@@ -131,16 +134,15 @@ export function createSolarTexture(includeBh1750 = true) {
   ctx.fillStyle = sheen;
   ctx.fillRect(inset, inset, pan, pan);
 
-  if (includeBh1750) {
+  if (includeBpw34) {
+    // Vishay BPW34 PIN photodiode window for solar-glare capture inhibit
     ctx.fillStyle = '#020617';
-    ctx.fillRect(844, 48, 108, 68);
+    ctx.fillRect(838, 46, 114, 68);
     ctx.strokeStyle = '#38bdf8';
     ctx.lineWidth = 3;
-    ctx.strokeRect(844, 48, 108, 68);
+    ctx.strokeRect(838, 46, 114, 68);
     ctx.fillStyle = '#38bdf8';
-    ctx.beginPath();
-    ctx.arc(898, 82, 14, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.fillRect(872, 62, 46, 36);
   }
 
   const tex = new THREE.CanvasTexture(c);
@@ -196,8 +198,19 @@ export function createNadirApertureTexture() {
     ctx.textAlign = 'center';
     ctx.fillText(label, cx, cy + 150);
   };
-  drawLens(324, 240, 'RGB', '#38bdf8');
-  drawLens(700, 240, 'NIR', '#f43f5e');
+  drawLens(356, 260, 'OV9281 GS', '#38bdf8');
+  // Recessed Vishay BPW34 glare photodiode beside OV9281 optical baffle
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(620, 184, 150, 150);
+  ctx.strokeStyle = '#f59e0b';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(620, 184, 150, 150);
+  ctx.fillStyle = '#0ea5e9';
+  ctx.fillRect(654, 218, 82, 82);
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = 'bold 20px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('BPW34', 695, 390);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -205,7 +218,7 @@ export function createNadirApertureTexture() {
   return tex;
 }
 
-export function createPcbTexture(label = 'TESSERACT-3X HIGH-TG FR4') {
+export function createPcbTexture(label = 'SPARC-3 HIGH-TG 6L FR4') {
   const c = makeCanvas(1024, 1024);
   const ctx = c.getContext('2d');
   ctx.fillStyle = '#093e26';
@@ -244,35 +257,44 @@ export function createPcbTexture(label = 'TESSERACT-3X HIGH-TG FR4') {
   return tex;
 }
 
-export function createJetsonTexture() {
+export function createComputeTexture() {
   const c = makeCanvas(1024, 680);
   const ctx = c.getContext('2d');
   ctx.fillStyle = '#0b111c';
   ctx.fillRect(0, 0, 1024, 680);
 
+  // Dark metallic Panasonic PGS pyrolytic graphite thermal sheet base
   const g = ctx.createLinearGradient(0, 0, 1024, 680);
-  g.addColorStop(0, '#1e293b');
-  g.addColorStop(0.5, '#334155');
-  g.addColorStop(1, '#0f172a');
+  g.addColorStop(0, '#0f172a');
+  g.addColorStop(0.5, '#1e293b');
+  g.addColorStop(1, '#0b1322');
   ctx.fillStyle = g;
   ctx.fillRect(42, 34, 940, 560);
 
-  ctx.fillStyle = '#090e17';
-  for (let x = 84; x < 920; x += 40) {
-    ctx.fillRect(x, 58, 16, 504);
-  }
+  // Hailo-8 M.2 Key-M 2242 module + CM5 SoM outline
+  ctx.fillStyle = '#064e3b';
+  ctx.fillRect(84, 74, 420, 480);
+  ctx.strokeStyle = '#10b981';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(84, 74, 420, 480);
 
   ctx.fillStyle = '#1e293b';
-  ctx.fillRect(160, 218, 704, 188);
+  ctx.fillRect(536, 74, 404, 480);
   ctx.strokeStyle = '#38bdf8';
   ctx.lineWidth = 4;
-  ctx.strokeRect(160, 218, 704, 188);
-  ctx.fillStyle = '#f8fafc';
-  ctx.font = 'bold 38px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('ORIN NANO 8GB', 512, 326);
+  ctx.strokeRect(536, 74, 404, 480);
 
-  // 260-pin SO-DIMM ENIG gold fingers
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = 'bold 34px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('CM5 8GB eMMC', 294, 300);
+  ctx.fillStyle = '#38bdf8';
+  ctx.fillText('HAILO-8 (26 TOPS)', 738, 300);
+  ctx.fillStyle = '#cbd5e1';
+  ctx.font = 'bold 22px monospace';
+  ctx.fillText('TPS25982 <1us eFUSE + PGS GRAPHITE', 512, 370);
+
+  // Hirose DF40C-100DS / Amphenol M.2 ENIG gold fingers
   ctx.fillStyle = '#facc15';
   for (let x = 56; x < 968; x += 13) {
     ctx.fillRect(x, 616, 8, 54);
